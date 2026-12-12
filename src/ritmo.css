@@ -1,0 +1,451 @@
+/* Ritmo da página: bandas de cor alternadas, ondas costurando uma seção na outra, letreiro, aurora da capa
+   e o que anda junto com a rolagem. Fica separado de index.css para que o painel não carregue nada disso por engano. */
+
+:root {
+    --noite: #1b1815;
+    --noite-texto: #f4ede1;
+    --noite-ouro: #e3c891;
+    --salvia-banda: #eceee3;
+    --salvia-funda: #4e5d45;
+}
+
+/* ------------------------------------------------------------ bandas */
+
+.banda {
+    position: relative;
+    isolation: isolate;
+}
+
+.banda-noite {
+    background:
+        radial-gradient(56rem 26rem at 50% 0%, rgba(176, 141, 87, 0.14), transparent 70%),
+        radial-gradient(40rem 30rem at 50% 100%, rgba(138, 154, 123, 0.1), transparent 70%),
+        var(--noite);
+}
+
+/* A última banda emenda no rodapé: sem o brilho de baixo, que terminaria num corte reto. */
+main > .banda-noite:last-child {
+    background:
+        radial-gradient(56rem 26rem at 50% 0%, rgba(176, 141, 87, 0.14), transparent 70%),
+        var(--noite);
+}
+
+.banda-salvia {
+    background:
+        radial-gradient(46rem 30rem at 0% 20%, rgba(255, 253, 248, 0.75), transparent 70%),
+        radial-gradient(40rem 34rem at 100% 75%, rgba(176, 141, 87, 0.1), transparent 70%),
+        var(--salvia-banda);
+}
+
+.banda-funda {
+    background:
+        radial-gradient(50rem 28rem at 80% 10%, rgba(233, 220, 195, 0.16), transparent 70%),
+        linear-gradient(180deg, var(--salvia-funda), #45533d);
+}
+
+.banda-salvia .cartao {
+    background: rgba(255, 253, 248, 0.72);
+}
+
+/* Cabeças de seção sobre fundo escuro. */
+.banda-escura .secao-cabeca {
+    color: var(--noite-texto);
+}
+
+.banda-escura .secao-titulo em {
+    color: var(--noite-ouro);
+}
+
+.banda-escura .secao-texto {
+    color: rgba(244, 237, 225, 0.66);
+}
+
+.banda-escura .sobrancelha {
+    background: rgba(227, 200, 145, 0.12);
+    color: var(--noite-ouro);
+}
+
+/* ------------------------------------------------------------ onda */
+
+.onda {
+    position: relative;
+    height: clamp(3.5rem, 7vw, 7.5rem);
+    margin-bottom: -1px; /* sem fresta de 1px entre a onda e a banda de baixo */
+    background: var(--onda-de);
+    overflow: hidden;
+    line-height: 0;
+}
+
+.onda svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.onda path {
+    fill: var(--onda-para);
+}
+
+.onda-virada svg {
+    transform: scaleX(-1);
+}
+
+.onda-tras {
+    opacity: 0.42;
+    animation: onda-corre 26s linear infinite;
+}
+
+@keyframes onda-corre {
+    to {
+        transform: translateX(-1200px);
+    }
+}
+
+/* ------------------------------------------------------------ letreiro */
+
+.letreiro {
+    position: relative;
+    z-index: 2;
+    margin: 0 -2rem;
+    padding: 1.15rem 0;
+    overflow: hidden;
+    rotate: -1.4deg;
+    background: var(--salvia-escura);
+    color: var(--papel-claro);
+    box-shadow: 0 24px 40px -28px rgba(43, 36, 32, 0.55);
+}
+
+.letreiro-correia {
+    display: flex;
+    width: max-content;
+    animation: letreiro-corre 60s linear infinite;
+}
+
+.letreiro:hover .letreiro-correia {
+    animation-play-state: paused;
+}
+
+.letreiro-trilha {
+    display: flex;
+    flex-shrink: 0;
+}
+
+.letreiro-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 2.75rem;
+    padding-right: 2.75rem;
+    font-family: var(--serifa);
+    font-size: clamp(1.35rem, 2.6vw, 2.15rem);
+    font-style: italic;
+    font-weight: 300;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.letreiro-item i {
+    color: var(--ouro-claro);
+    font-size: 0.55em;
+    font-style: normal;
+}
+
+@keyframes letreiro-corre {
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+/* ------------------------------------------------------------ capa: aurora e brilhos */
+
+.capa-aurora {
+    position: absolute;
+    inset: 0 -25vw;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.capa-aurora span {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(70px);
+    will-change: transform;
+}
+
+.capa-aurora span:nth-child(1) {
+    top: -8rem;
+    right: 18%;
+    width: 36rem;
+    height: 30rem;
+    background: rgba(138, 154, 123, 0.34);
+    animation: aurora-a 19s ease-in-out infinite alternate;
+}
+
+.capa-aurora span:nth-child(2) {
+    bottom: -10rem;
+    left: 16%;
+    width: 32rem;
+    height: 26rem;
+    background: rgba(201, 166, 107, 0.26);
+    animation: aurora-b 23s ease-in-out infinite alternate;
+}
+
+.capa-aurora span:nth-child(3) {
+    top: 34%;
+    right: 34%;
+    width: 22rem;
+    height: 20rem;
+    background: rgba(232, 194, 178, 0.32);
+    animation: aurora-c 17s ease-in-out infinite alternate;
+}
+
+@keyframes aurora-a {
+    to {
+        transform: translate(-9rem, 6rem) scale(1.15);
+    }
+}
+
+@keyframes aurora-b {
+    to {
+        transform: translate(12rem, -5rem) scale(0.9);
+    }
+}
+
+@keyframes aurora-c {
+    to {
+        transform: translate(7rem, 4rem) scale(1.25);
+    }
+}
+
+.capa-brilhos {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.capa-brilhos span {
+    position: absolute;
+    background: var(--ouro);
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    opacity: 0;
+    scale: 1.9;
+    animation: brilho-pisca 5s ease-in-out infinite;
+}
+
+@keyframes brilho-pisca {
+    0%,
+    100% {
+        opacity: 0;
+        transform: scale(0.3) rotate(0deg);
+    }
+    50% {
+        opacity: 0.8;
+        transform: scale(1) rotate(45deg);
+    }
+}
+
+/* ------------------------------------------------------------ títulos: traço dourado sob o itálico */
+
+.secao-titulo em {
+    padding-bottom: 0.04em;
+    background: linear-gradient(var(--ouro), var(--ouro)) 0 94% / 0% 1px no-repeat;
+    transition: background-size 1.3s var(--suave) 0.45s;
+}
+
+.revelar.visivel .secao-titulo em {
+    background-size: 100% 1px;
+}
+
+/* ------------------------------------------------------------ fecho: presente dos noivos */
+
+.secao-obrigado {
+    padding-bottom: clamp(3rem, 6vw, 5rem);
+}
+
+.obrigado-palco {
+    display: flex;
+    justify-content: center;
+    padding-top: 7rem; /* o cartão sobe acima da caixa ao abrir */
+}
+
+.obrigado-cartao {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    width: 15.5rem;
+    padding: 1.5rem 1.4rem 1.25rem;
+    border-radius: 1.1rem;
+    background:
+        radial-gradient(circle at 20% 0%, rgba(255, 255, 255, 0.8), transparent 55%),
+        var(--papel-claro);
+    color: var(--tinta);
+    text-align: center;
+    box-shadow:
+        inset 0 0 0 1px rgba(176, 141, 87, 0.28),
+        0 30px 60px -22px rgba(0, 0, 0, 0.7);
+}
+
+.obrigado-cartao-sobre {
+    color: var(--salvia-escura);
+    font-family: var(--serifa);
+    font-size: 2.1rem;
+    font-style: italic;
+    font-weight: 300;
+    line-height: 1;
+}
+
+.obrigado-cartao p {
+    margin: 0;
+    color: var(--tinta-suave);
+    font-size: 0.86rem;
+    line-height: 1.55;
+}
+
+.obrigado-cartao-assinatura {
+    color: var(--ouro);
+    font-family: var(--manuscrita);
+    font-size: 1.65rem;
+    line-height: 1;
+}
+
+/* Rodapé continua a noite da última banda. */
+.rodape {
+    margin-top: -1px;
+    background: var(--noite);
+    color: var(--noite-texto);
+}
+
+.rodape .ramo {
+    color: var(--noite-ouro);
+}
+
+.rodape-painel {
+    color: rgba(244, 237, 225, 0.45);
+}
+
+.rodape-painel:hover {
+    color: var(--noite-texto);
+}
+
+/* ------------------------------------------------------------ o que anda com a rolagem */
+
+.progresso-rolagem,
+.historia::after {
+    display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+    .progresso-rolagem {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 60;
+        height: 2px;
+        background: linear-gradient(90deg, var(--salvia), var(--ouro));
+        transform-origin: 0 50%;
+        animation: rola-progresso linear both;
+        animation-timeline: scroll(root);
+    }
+
+    /* A capa sobe e esmaece enquanto sai da tela. */
+    .capa-texto,
+    .capa-lado {
+        animation: capa-sai linear both;
+        animation-timeline: view();
+        animation-range: exit 0% exit 100%;
+    }
+
+    /* A linha da história se enche de ouro conforme se lê. */
+    .historia::after {
+        content: "";
+        display: block;
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        z-index: 0;
+        width: 2px;
+        margin-left: -0.5px;
+        background: linear-gradient(var(--ouro), var(--salvia));
+        transform-origin: top;
+        animation: linha-enche linear both;
+        animation-timeline: view();
+        animation-range: entry 30% cover 75%;
+    }
+
+    .historia-momento {
+        z-index: 1;
+    }
+}
+
+@media (max-width: 48rem) {
+    .historia::after {
+        left: 0.4rem;
+    }
+}
+
+@keyframes rola-progresso {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+
+@keyframes capa-sai {
+    to {
+        opacity: 0.15;
+        transform: translateY(-5rem);
+    }
+}
+
+@keyframes linha-enche {
+    from {
+        transform: scaleY(0);
+    }
+    to {
+        transform: scaleY(1);
+    }
+}
+
+/* ------------------------------------------------------------ celular e movimento reduzido */
+
+@media (max-width: 48rem) {
+    .letreiro {
+        padding: 0.85rem 0;
+    }
+
+    .capa-aurora span {
+        filter: blur(50px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .onda-tras,
+    .letreiro-correia,
+    .capa-aurora span,
+    .capa-brilhos span,
+    .capa-texto,
+    .capa-lado {
+        animation: none !important;
+    }
+
+    .progresso-rolagem {
+        display: none !important;
+    }
+
+    .historia::after {
+        animation: none !important;
+        transform: none;
+    }
+
+    .secao-titulo em {
+        background-size: 100% 1px;
+        transition: none;
+    }
+}

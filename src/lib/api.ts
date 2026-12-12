@@ -1,0 +1,306 @@
+import { createClient } from "@supabase/supabase-js";
+import type { TipoChave } from "./pix";
+
+export type Item = {
+    id: number;
+    nome: string;
+    descricao: string;
+    valor_centavos: number;
+    estoque: number;
+    imagem_url: string | null;
+    ativo: boolean;
+    ordem: number;
+    // contribuicao: o convidado escolhe o valor; valor_centavos vira o mínimo. Com meta é vaquinha.
+    modo: "fixo" | "contribuicao";
+    meta_centavos: number | null;
+    sugestoes: Sugestao[];
+};
+
+export type Sugestao = { rotulo: string; valor_centavos: number };
+export type Evento = { horario: string; titulo: string; local: string; endereco: string };
+export type Pergunta = { pergunta: string; resposta: string };
+export type ProgressoContribuicao = { item_id: number; arrecadado_centavos: number; pessoas: number; aguardando: number };
+export type PerguntaQuiz = { id: number; pergunta: string; opcoes: string[] };
+export type PosicaoQuiz = { nome: string; acertos: number; total: number };
+
+export type Config = {
+    noivo: string;
+    noiva: string;
+    data_casamento: string | null;
+    chave_pix: string;
+    tipo_chave: TipoChave;
+    nome_recebedor: string;
+    cidade_recebedor: string;
+    frase_capa: string;
+    destino_viagem: string;
+    item_viagem_id: number | null;
+    musica_url: string | null;
+    historia: Momento[];
+    link_cartao: string;
+    taxa_cartao_pct: number;
+    whatsapp: string;
+    ensaio: FotoEnsaio[];
+    eventos: Evento[];
+    traje: string;
+    traje_cores: string[];
+    faq: Pergunta[];
+};
+
+export type FotoEnsaio = { imagem_url: string; titulo: string };
+export type Metodo = "pix" | "cartao";
+
+export type Momento = { data: string; titulo: string; texto: string; imagem_url: string | null };
+export type Papel = "linho" | "kraft" | "floral" | "noite";
+export type Letra = "classica" | "manuscrita";
+export type Recado = { id: string; autor: string | null; recado: string; data: string; papel: Papel; letra: Letra };
+export type ProgressoViagem = { vendidas: number; restantes: number };
+export type PedidoCriado = { id: string; codigo: string; total_centavos: number };
+export type LinhaCarrinho = { item_id: number; quantidade?: number; valor_centavos?: number };
+
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const chave = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+
+export const supabase = url && chave ? createClient(url, chave) : null;
+export const modoDemo = !supabase;
+
+// Erro do Postgres vem com a mensagem que a função escreveu; repassa ela ao convidado.
+const falha = (e: { message?: string } | null) => {
+    if (e) throw new Error(e.message || "Algo deu errado. Tente de novo.");
+};
+
+// ------------------------------------------------------------ modo demonstração
+
+const demoConfig: Config = {
+    noivo: "Pedro Miguel",
+    noiva: "Isabella Fedrigo",
+    data_casamento: "2027-05-22T16:00:00-03:00",
+    chave_pix: "pedroeisa@exemplo.com",
+    tipo_chave: "email",
+    nome_recebedor: "Pedro Miguel",
+    cidade_recebedor: "Sao Paulo",
+    frase_capa: "Com carinho, para começar a nossa casa.",
+    destino_viagem: "Ilhas gregas",
+    item_viagem_id: 9,
+    musica_url: null,
+    historia: [
+        { data: "2018", titulo: "O primeiro oi", texto: "Um aniversário de amigos em comum, uma conversa que não acabou mais.", imagem_url: "/fotos/historia-1.svg" },
+        { data: "2019", titulo: "O primeiro encontro", texto: "Um café que virou jantar, que virou caminhada até tarde.", imagem_url: "/fotos/historia-2.svg" },
+        { data: "2022", titulo: "A primeira casa", texto: "Uma sala pequena, muitas plantas e um sofá que mal passou pela porta.", imagem_url: "/fotos/historia-3.svg" },
+        { data: "2025", titulo: "O pedido", texto: "No fim de tarde preferido dela, com um anel escondido no bolso do casaco.", imagem_url: "/fotos/historia-4.svg" },
+    ],
+    // Na demonstração o link é de mentira: mostra o fluxo sem cobrar ninguém.
+    link_cartao: "https://exemplo.com/link-de-pagamento",
+    taxa_cartao_pct: 0,
+    whatsapp: "",
+    ensaio: [
+        { imagem_url: "/fotos/ensaio-1.svg", titulo: "Retrato do casal" },
+        { imagem_url: "/fotos/ensaio-2.svg", titulo: "Mãos e alianças" },
+        { imagem_url: "/fotos/ensaio-3.svg", titulo: "Rindo juntos" },
+        { imagem_url: "/fotos/ensaio-4.svg", titulo: "Paisagem do ensaio" },
+    ],
+    eventos: [
+        { horario: "16h", titulo: "Cerimônia", local: "Capela Nossa Senhora do Carmo", endereco: "Rua das Flores, 120, São Paulo, SP" },
+        { horario: "18h", titulo: "Recepção", local: "Casa Jardim", endereco: "Avenida das Palmeiras, 455, São Paulo, SP" },
+    ],
+    traje: "Passeio completo. A cerimônia é ao ar livre: sapatos de salto fino afundam na grama.",
+    traje_cores: ["#8a9a7b", "#c9b48f", "#d8c3c0", "#6f7f93"],
+    faq: [
+        { pergunta: "Posso levar acompanhante?", resposta: "Os convites são nominais. Se o seu veio com acompanhante, o nome dele já está no convite." },
+        { pergunta: "Crianças são bem-vindas?", resposta: "Sim! Teremos um espaço com monitoras durante a festa." },
+        { pergunta: "Tem estacionamento?", resposta: "Sim, com manobrista no local da recepção, sem custo para os convidados." },
+        { pergunta: "Até quando dá para escolher um presente?", resposta: "A lista fica aberta até o dia do casamento." },
+    ],
+};
+
+const demoItens: Item[] = [
+    ["Jogo de copos de cristal", "Seis copos para os brindes de todo dia.", 12000, 2],
+    ["Jogo de panelas", "Antiaderente, cinco peças, para o primeiro jantar em casa.", 68000, 1],
+    ["Jogo de cama queen", "Percal 400 fios, em tom areia.", 42000, 1],
+    ["Cafeteira expresso", "Para as manhãs começarem bem.", 89000, 1],
+    ["Aparelho de jantar", "Porcelana branca, 30 peças.", 54000, 1],
+    ["Jantar na lua de mel", "Uma noite especial durante a viagem.", 25000, 6],
+    ["Passeio de barco", "Um fim de tarde no mar, na lua de mel.", 38000, 2],
+    ["Taças de vinho", "Quatro taças para as noites a dois.", 16000, 0],
+    ["Cota da lua de mel", "Ajude na viagem com o valor que quiser multiplicar.", 10000, 20],
+].map(([nome, descricao, valor, estoque], i) => ({
+    id: i + 1,
+    nome: nome as string,
+    descricao: descricao as string,
+    valor_centavos: valor as number,
+    estoque: estoque as number,
+    imagem_url: `/fotos/presente-${i + 1}.svg`,
+    ativo: true,
+    ordem: i,
+    modo: "fixo" as const,
+    meta_centavos: null,
+    sugestoes: [],
+}));
+
+// Presentes por contribuição na demonstração: uma vaquinha com meta e um valor livre.
+demoItens.push(
+    {
+        id: 10,
+        nome: "Geladeira nova",
+        descricao: "A grande da casa nova. Cada um ajuda com quanto quiser.",
+        valor_centavos: 5000,
+        estoque: 1,
+        imagem_url: null,
+        ativo: true,
+        ordem: 10,
+        modo: "contribuicao",
+        meta_centavos: 450000,
+        sugestoes: [
+            { rotulo: "Uma prateleira", valor_centavos: 10000 },
+            { rotulo: "Uma gaveta", valor_centavos: 25000 },
+            { rotulo: "A porta", valor_centavos: 50000 },
+        ],
+    },
+    {
+        id: 11,
+        nome: "Contribuição livre",
+        descricao: "Para quem prefere escolher o valor. Vira o que a casa precisar.",
+        valor_centavos: 2000,
+        estoque: 1,
+        imagem_url: null,
+        ativo: true,
+        ordem: 11,
+        modo: "contribuicao",
+        meta_centavos: null,
+        sugestoes: [
+            { rotulo: "Um café da manhã", valor_centavos: 8000 },
+            { rotulo: "Um jantar", valor_centavos: 15000 },
+            { rotulo: "Um passeio", valor_centavos: 30000 },
+        ],
+    },
+);
+
+const demoPerguntas: (PerguntaQuiz & { correta: number })[] = [
+    { id: 1, pergunta: "Onde foi o primeiro encontro?", opcoes: ["Num café", "No cinema", "Numa festa", "Na faculdade"], correta: 0 },
+    { id: 2, pergunta: "Quem disse \"eu te amo\" primeiro?", opcoes: ["Pedro", "Isabella", "Os dois juntos"], correta: 1 },
+    { id: 3, pergunta: "Qual é a comida preferida do casal?", opcoes: ["Pizza", "Sushi", "Massa", "Churrasco"], correta: 2 },
+    { id: 4, pergunta: "Quantas plantas tem a sala deles?", opcoes: ["3", "7", "12", "Perderam a conta"], correta: 3 },
+];
+const demoRanking: PosicaoQuiz[] = [
+    { nome: "Vó Cida", acertos: 4, total: 4 },
+    { nome: "Rafa", acertos: 3, total: 4 },
+    { nome: "Bruno", acertos: 2, total: 4 },
+];
+
+const demoRecados: Recado[] = (
+    [
+        ["Tia Lúcia", "Que a casa de vocês seja sempre cheia de risadas e de gente querida.", "linho", "classica"],
+        [null, "Felicidades ao casal mais bonito! Contem comigo para os jantares.", "kraft", "manuscrita"],
+        ["Rafa e Camila", "Mal podemos esperar pela festa. Amamos vocês!", "floral", "manuscrita"],
+        ["Vó Cida", "Meus netos queridos, que Deus abençoe essa união. O segredo é paciência e muito café na mesa.", "noite", "classica"],
+        ["Bruno", "Isa, cuida bem dele. Pedro, você ganhou na loteria!", "linho", "manuscrita"],
+        ["Turma da faculdade", "De colegas de sala a padrinhos de coração. Que venham muitos anos de parceria, viagens e casa cheia de amigos. Vocês merecem tudo de mais bonito.", "kraft", "classica"],
+        [null, "Que o amor de vocês seja leve como uma tarde de domingo.", "floral", "classica"],
+        ["Ju e Marcos", "Brindaremos com os copos novos!", "noite", "manuscrita"],
+    ] as const
+).map(([autor, recado, papel, letra], i) => ({ id: String(i + 1), autor, recado, data: `2026-12-0${(i % 9) + 1}`, papel, letra }));
+
+// Recados novos que "chegam" durante a demonstração, para mostrar a animação ao vivo.
+const demoChegando: Recado[] = [
+    { id: "n1", autor: "Padrinho Edu", recado: "Acabei de ver o mural e não resisti. Viva os noivos!", data: "2026-12-12", papel: "linho", letra: "manuscrita" },
+];
+
+// ------------------------------------------------------------ chamadas
+
+export const buscarConfig = async (): Promise<Config> => {
+    if (!supabase) return demoConfig;
+    const { data, error } = await supabase.from("config").select("*").single();
+    falha(error);
+    return data as Config;
+};
+
+export const buscarItens = async (): Promise<Item[]> => {
+    if (!supabase) return demoItens;
+    const { data, error } = await supabase
+        .from("itens")
+        .select("*")
+        .eq("ativo", true)
+        .order("ordem")
+        .order("id");
+    falha(error);
+    return data as Item[];
+};
+
+const demoInicio = Date.now();
+
+export const buscarMural = async (): Promise<Recado[]> => {
+    if (!supabase) return Date.now() - demoInicio > 8000 ? [...demoChegando, ...demoRecados] : demoRecados;
+    const { data, error } = await supabase.rpc("listar_mural");
+    falha(error);
+    return data as Recado[];
+};
+
+export const criarPedido = async (
+    nome: string,
+    itens: LinhaCarrinho[],
+    recado: string,
+    anonimo: boolean,
+    papel: Papel,
+    letra: Letra,
+    metodo: Metodo = "pix",
+): Promise<PedidoCriado> => {
+    if (!supabase) {
+        const soma = itens.reduce((s, l) => s + (l.valor_centavos ?? (l.quantidade ?? 1) * (demoItens.find((i) => i.id === l.item_id)?.valor_centavos ?? 0)), 0);
+        const total = metodo === "cartao" ? Math.round(soma * (1 + demoConfig.taxa_cartao_pct / 100)) : soma;
+        await new Promise((r) => setTimeout(r, 600));
+        return { id: crypto.randomUUID(), codigo: "PIDEMO", total_centavos: total };
+    }
+    const { data, error } = await supabase.rpc("criar_pedido", {
+        p_nome: nome,
+        p_itens: itens,
+        p_recado: recado,
+        p_anonimo: anonimo,
+        p_papel: papel,
+        p_letra: letra,
+        p_metodo: metodo,
+    });
+    falha(error);
+    return data as PedidoCriado;
+};
+
+export const buscarProgressoViagem = async (): Promise<ProgressoViagem> => {
+    if (!supabase) return { vendidas: 7, restantes: 20 };
+    const { data, error } = await supabase.rpc("progresso_viagem");
+    falha(error);
+    return data as ProgressoViagem;
+};
+
+export const buscarProgressoContribuicoes = async (): Promise<ProgressoContribuicao[]> => {
+    if (!supabase) return [{ item_id: 10, arrecadado_centavos: 287000, pessoas: 14, aguardando: 2 }, { item_id: 11, arrecadado_centavos: 96000, pessoas: 6, aguardando: 0 }];
+    const { data, error } = await supabase.rpc("progresso_contribuicoes");
+    falha(error);
+    return (data as ProgressoContribuicao[]).map((p) => ({ ...p, arrecadado_centavos: Number(p.arrecadado_centavos) }));
+};
+
+// ------------------------------------------------------------ quiz
+
+export const buscarQuiz = async (): Promise<PerguntaQuiz[]> => {
+    if (!supabase) return demoPerguntas.map(({ id, pergunta, opcoes }) => ({ id, pergunta, opcoes }));
+    const { data, error } = await supabase.rpc("listar_quiz");
+    falha(error);
+    return data as PerguntaQuiz[];
+};
+
+export const responderQuiz = async (nome: string, respostas: Record<number, number>): Promise<{ acertos: number; total: number }> => {
+    if (!supabase) {
+        await new Promise((r) => setTimeout(r, 500));
+        const acertos = demoPerguntas.filter((p) => respostas[p.id] === p.correta).length;
+        demoRanking.push({ nome, acertos, total: demoPerguntas.length });
+        demoRanking.sort((a, b) => b.acertos - a.acertos);
+        return { acertos, total: demoPerguntas.length };
+    }
+    const { data, error } = await supabase.rpc("responder_quiz", { p_nome: nome, p_respostas: respostas });
+    falha(error);
+    return data as { acertos: number; total: number };
+};
+
+export const buscarRankingQuiz = async (): Promise<PosicaoQuiz[]> => {
+    if (!supabase) return demoRanking.slice(0, 10);
+    const { data, error } = await supabase.rpc("ranking_quiz");
+    falha(error);
+    return data as PosicaoQuiz[];
+};

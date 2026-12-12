@@ -1,0 +1,786 @@
+/* Cenas de rolagem: convite, alianças 3D, álbum da história, céu do grande dia, cartões que viram, letreiro e ondas. */
+
+/* ============================================================ convite que se abre */
+
+.convite {
+    position: relative;
+    z-index: 1;
+    height: 100dvh;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 2.25rem;
+    padding: 1.5rem;
+    overflow: hidden;
+    background:
+        radial-gradient(60rem 40rem at 50% 38%, #fdfaf3, transparent 70%),
+        linear-gradient(180deg, #f3ecdf, var(--papel));
+}
+
+/* A rolagem comanda tudo: sem transições do CSS brigando com o GSAP. */
+.convite .envelope-cartao,
+.convite .envelope-aba,
+.convite .envelope-selo {
+    transition: none;
+}
+
+.convite .envelope-cartao {
+    display: block;
+    padding: 0;
+    will-change: transform;
+}
+
+.envelope-cartao-texto {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    padding-top: 9%;
+    text-align: center;
+}
+
+/* O selo vira duas metades de cera com o recorte irregular de uma rachadura. */
+.convite-selo {
+    background: none;
+    box-shadow: none;
+}
+
+.convite-selo::after {
+    display: none;
+}
+
+.convite-selo-a,
+.convite-selo-b {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: inherit;
+    background: radial-gradient(circle at 34% 30%, #8fa080, #5d6d52 55%, #46543d);
+    box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.25),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.3),
+        0 0 0 3px rgba(93, 109, 82, 0.55),
+        0 6px 14px rgba(40, 50, 30, 0.35);
+}
+
+.convite-selo-a {
+    clip-path: polygon(0 0, 52% 0, 46% 22%, 56% 41%, 44% 60%, 54% 79%, 48% 100%, 0 100%);
+}
+
+.convite-selo-b {
+    clip-path: polygon(52% 0, 100% 0, 100% 100%, 48% 100%, 54% 79%, 44% 60%, 56% 41%, 46% 22%);
+}
+
+.convite-selo-marca {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.2rem;
+    height: 3.2rem;
+    border-radius: 50%;
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+        inset 0 2px 4px rgba(0, 0, 0, 0.3);
+    color: #e9efe0;
+    font-family: var(--serifa);
+    font-size: 1.15rem;
+    text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.convite-selo-marca i {
+    font-size: 0.8em;
+    margin: 0 0.05em;
+}
+
+.convite-dica {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.convite-seta {
+    width: 1px;
+    height: 2.6rem;
+    background: linear-gradient(var(--ouro), transparent);
+    transform-origin: top;
+    animation: convite-seta 1.8s var(--suave) infinite;
+}
+
+@keyframes convite-seta {
+    from {
+        transform: scaleY(0);
+        opacity: 1;
+    }
+    to {
+        transform: scaleY(1);
+        opacity: 0;
+    }
+}
+
+/* ============================================================ alianças 3D */
+
+.aliancas {
+    position: relative;
+    height: 100dvh;
+    overflow: hidden;
+    background:
+        radial-gradient(42rem 30rem at 50% 52%, rgba(233, 220, 195, 0.55), transparent 70%),
+        var(--papel);
+}
+
+.aliancas-tela {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.aliancas-brilho {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(70vw, 34rem);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 228, 170, 0.95), rgba(255, 214, 150, 0.35) 30%, transparent 62%);
+    opacity: 0;
+    pointer-events: none;
+    mix-blend-mode: screen;
+}
+
+.aliancas-frases {
+    position: absolute;
+    inset: auto 0 clamp(3rem, 12vh, 7rem);
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+}
+
+.aliancas-frase {
+    grid-area: 1 / 1;
+    margin: 0;
+    font-family: var(--serifa);
+    font-size: clamp(1.8rem, 4.4vw, 3.4rem);
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    text-align: center;
+    opacity: 0;
+}
+
+.aliancas-frase em {
+    color: var(--ouro);
+}
+
+.aliancas-sobrancelha {
+    position: absolute;
+    top: clamp(5.5rem, 14vh, 8rem);
+    left: 50%;
+    translate: -50% 0;
+}
+
+/* Sem WebGL: as duas alianças em traço, já entrelaçadas. */
+.aliancas-plano {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    width: min(60vw, 22rem);
+    translate: -50% -50%;
+    color: var(--ouro);
+}
+
+/* ============================================================ álbum da história */
+
+.album-cena {
+    position: relative;
+    height: 100dvh;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 2rem;
+    padding: 5.5rem 1.25rem 2rem;
+}
+
+.album-cena .secao-cabeca {
+    margin-bottom: 0;
+}
+
+.album {
+    --pag-l: min(25rem, 42vw);
+    --pag-a: min(31rem, 58dvh);
+    position: relative;
+    width: calc(var(--pag-l) * 2);
+    height: var(--pag-a);
+    perspective: 2200px;
+}
+
+/* Capa de tecido por baixo das páginas, com a lombada no meio. */
+.album::before {
+    content: "";
+    position: absolute;
+    inset: -0.9rem -1rem;
+    border-radius: 0.9rem;
+    background:
+        linear-gradient(90deg, transparent calc(50% - 1.2rem), rgba(0, 0, 0, 0.18) 50%, transparent calc(50% + 1.2rem)),
+        linear-gradient(160deg, #6c7c61, var(--salvia-escura));
+    box-shadow:
+        0 2px 2px rgba(40, 50, 30, 0.1),
+        0 40px 70px -30px rgba(40, 50, 30, 0.55);
+}
+
+.album-pagina {
+    position: absolute;
+    top: 0;
+    width: var(--pag-l);
+    height: 100%;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 20% 10%, #fffefb, transparent 60%),
+        #fbf6ec;
+    box-shadow: inset 0 0 0 1px rgba(120, 90, 50, 0.06);
+}
+
+.album-esquerda {
+    left: 0;
+    border-radius: 0.35rem 0 0 0.35rem;
+}
+
+.album-direita {
+    left: 50%;
+    border-radius: 0 0.35rem 0.35rem 0;
+}
+
+/* Sombra da dobra junto à lombada. */
+.album-esquerda::after,
+.album-direita::after,
+.album-folha-face::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.album-esquerda::after,
+.album-verso::after {
+    background: linear-gradient(270deg, rgba(80, 56, 24, 0.16), transparent 14%);
+}
+
+.album-direita::after,
+.album-frente::after {
+    background: linear-gradient(90deg, rgba(80, 56, 24, 0.16), transparent 14%);
+}
+
+.album-folha {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: var(--pag-l);
+    height: 100%;
+    transform-origin: left center;
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+
+.album-folha-face {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    backface-visibility: hidden;
+    background:
+        radial-gradient(circle at 20% 10%, #fffefb, transparent 60%),
+        #fbf6ec;
+}
+
+.album-frente {
+    border-radius: 0 0.35rem 0.35rem 0;
+}
+
+.album-verso {
+    border-radius: 0.35rem 0 0 0.35rem;
+    transform: rotateY(180deg);
+}
+
+/* Luz que passa pela folha enquanto vira. */
+.album-luz {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.55), rgba(80, 56, 24, 0.22));
+    opacity: 0;
+}
+
+/* Conteúdo das páginas */
+
+.album-momento {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: clamp(1.1rem, 2.6vw, 1.9rem);
+}
+
+.album-foto {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0.55rem 0.55rem 0;
+    background: #fff;
+    rotate: var(--giro, -1.5deg);
+    box-shadow: 0 10px 22px -14px rgba(64, 44, 20, 0.45);
+    display: flex;
+    flex-direction: column;
+}
+
+.album-foto img,
+.album-foto .polaroid-vazia {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    object-fit: cover;
+    aspect-ratio: auto;
+}
+
+.album-foto figcaption {
+    padding: 0.4rem 0 0.55rem;
+    color: var(--tinta-suave);
+    font-family: var(--manuscrita);
+    font-size: 1.25rem;
+    line-height: 1;
+    text-align: center;
+}
+
+.album-texto h3 {
+    margin: 0.2rem 0 0.4rem;
+    font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+}
+
+.album-texto p {
+    margin: 0;
+    color: var(--tinta-suave);
+    font-size: 0.92rem;
+    line-height: 1.55;
+}
+
+/* Verso: a data do próximo momento escrita à mão, grande. */
+.album-data-grande {
+    height: 100%;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 0.5rem;
+    padding: 2rem;
+    text-align: center;
+}
+
+.album-data-grande strong {
+    color: var(--ouro);
+    font-family: var(--manuscrita);
+    font-size: clamp(3.6rem, 9vw, 6.5rem);
+    font-weight: 400;
+    line-height: 1;
+}
+
+.album-data-grande span {
+    color: var(--tinta-fraca);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+}
+
+.album-data-grande .ramo {
+    width: 4.5rem;
+    color: var(--salvia);
+}
+
+.album-fim strong {
+    font-family: var(--serifa);
+    font-size: clamp(1.7rem, 3.2vw, 2.4rem);
+    font-style: italic;
+    font-weight: 300;
+    color: var(--tinta);
+}
+
+.album-fim p {
+    max-width: 16rem;
+    margin: 0;
+    color: var(--tinta-suave);
+}
+
+.album-contador {
+    color: var(--tinta-fraca);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+}
+
+/* No celular o álbum mostra uma página só: as folhas viram para fora e somem. */
+@media (max-width: 48rem) {
+    .album {
+        --pag-l: min(22rem, 84vw);
+        --pag-a: min(32rem, 62dvh);
+        width: var(--pag-l);
+    }
+
+    .album::before {
+        inset: -0.6rem -0.6rem -0.6rem -0.9rem;
+        background: linear-gradient(160deg, #6c7c61, var(--salvia-escura));
+    }
+
+    .album-esquerda {
+        display: none;
+    }
+
+    .album-direita,
+    .album-folha {
+        left: 0;
+    }
+
+    .album-verso {
+        visibility: hidden;
+    }
+}
+
+/* ============================================================ o dia passando no céu */
+
+.ceu {
+    --ceu-alto: #f7d9a8;
+    --ceu-baixo: #fbeedd;
+    position: relative;
+    max-width: 60rem;
+    height: clamp(13rem, 30vw, 17rem);
+    margin: 0 auto clamp(2.5rem, 5vw, 3.5rem);
+    overflow: hidden;
+    border-radius: 2rem;
+    background: linear-gradient(180deg, var(--ceu-alto), var(--ceu-baixo));
+    box-shadow:
+        inset 0 0 0 1px var(--linha),
+        var(--sombra);
+    isolation: isolate;
+}
+
+.ceu-estrelas {
+    position: absolute;
+    inset: 0 0 35%;
+    opacity: 0;
+}
+
+.ceu-estrelas span {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: #fff8e6;
+    box-shadow: 0 0 6px rgba(255, 248, 230, 0.9);
+    animation: ceu-pisca 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes ceu-pisca {
+    from {
+        opacity: 0.35;
+    }
+}
+
+.ceu-astro {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 3.4rem;
+    height: 3.4rem;
+    margin: -1.7rem 0 0 -1.7rem;
+    border-radius: 50%;
+    will-change: transform;
+}
+
+.ceu-sol {
+    background: radial-gradient(circle at 40% 38%, #fff6d8, #ffc66b 55%, #f29a4a);
+    box-shadow:
+        0 0 30px 10px rgba(255, 190, 100, 0.55),
+        0 0 90px 30px rgba(255, 170, 90, 0.3);
+}
+
+.ceu-lua {
+    width: 2.4rem;
+    height: 2.4rem;
+    margin: -1.2rem 0 0 -1.2rem;
+    background: radial-gradient(circle at 36% 34%, #fffdf3, #ece3cc 70%);
+    box-shadow: 0 0 26px 6px rgba(255, 248, 225, 0.35);
+    opacity: 0;
+}
+
+.ceu-horizonte {
+    position: absolute;
+    inset: auto 0 0;
+    height: 34%;
+    z-index: 1;
+    color: var(--salvia-escura);
+}
+
+.ceu-horizonte svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.ceu-marcos {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 2;
+    height: 34%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ceu-marco {
+    position: absolute;
+    bottom: 22%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    translate: -50% 0;
+    color: rgba(255, 253, 248, 0.75);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition: color 0.6s var(--suave);
+}
+
+.ceu-marco b {
+    font-family: var(--serifa);
+    font-size: 1.15rem;
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.ceu-marco::before {
+    content: "";
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
+    background: rgba(255, 253, 248, 0.45);
+    transition:
+        background 0.6s var(--suave),
+        box-shadow 0.6s var(--suave);
+}
+
+.ceu-marco.aceso {
+    color: #fff;
+}
+
+.ceu-marco.aceso::before {
+    background: #ffd98a;
+    box-shadow:
+        0 0 0 4px rgba(255, 217, 138, 0.25),
+        0 0 18px 4px rgba(255, 200, 110, 0.7);
+}
+
+/* O cartão do evento acende junto com o marco do céu. */
+.dia-evento .moldura {
+    transition: box-shadow 0.8s var(--suave);
+}
+
+.dia-evento.aceso .moldura {
+    box-shadow:
+        inset 0 0 0 1px rgba(176, 141, 87, 0.5),
+        0 0 0 6px rgba(233, 220, 195, 0.55),
+        0 30px 60px -30px rgba(176, 141, 87, 0.55);
+}
+
+.dia-evento.aceso .dia-hora {
+    text-shadow: 0 0 24px rgba(255, 200, 110, 0.55);
+}
+
+/* ============================================================ viagem: nuvens na frente do mapa */
+
+.mapa {
+    position: relative;
+    overflow: hidden;
+}
+
+.mapa-nuvem-frente {
+    position: absolute;
+    z-index: 2;
+    height: 2.2rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.85);
+    filter: blur(6px);
+    pointer-events: none;
+    will-change: transform;
+}
+
+.mapa-nuvem-frente::before,
+.mapa-nuvem-frente::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    background: inherit;
+}
+
+.mapa-nuvem-frente::before {
+    width: 46%;
+    height: 170%;
+    left: 16%;
+    bottom: 10%;
+}
+
+.mapa-nuvem-frente::after {
+    width: 34%;
+    height: 130%;
+    right: 14%;
+    bottom: 20%;
+}
+
+/* ============================================================ presentes que entram virando */
+
+.cartao-giro {
+    perspective: 1400px;
+}
+
+.cartao-giro .cartao {
+    position: relative;
+    transform-style: preserve-3d;
+    transform: rotateY(-180deg);
+    transition: transform 1.15s var(--mola);
+}
+
+.revelar.visivel .cartao-giro .cartao {
+    transform: none;
+}
+
+.revelar.visivel .cartao-giro .cartao:hover {
+    transform: translateY(-4px);
+}
+
+.cartao-giro .cartao-nucleo {
+    backface-visibility: hidden;
+}
+
+/* Verso: papel de presente listrado com laço. */
+.cartao-verso {
+    position: absolute;
+    inset: 0.4rem;
+    border-radius: calc(1.75rem - 0.4rem);
+    backface-visibility: hidden;
+    transform: rotateY(180deg);
+    background:
+        linear-gradient(90deg, transparent calc(50% - 0.9rem), var(--ouro-claro) calc(50% - 0.9rem), var(--ouro-claro) calc(50% + 0.9rem), transparent calc(50% + 0.9rem)),
+        linear-gradient(180deg, transparent calc(42% - 0.9rem), var(--ouro-claro) calc(42% - 0.9rem), var(--ouro-claro) calc(42% + 0.9rem), transparent calc(42% + 0.9rem)),
+        repeating-linear-gradient(135deg, #6c7c61 0 14px, var(--salvia-escura) 14px 28px);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.cartao-verso::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    width: 4.5rem;
+    height: 2.6rem;
+    translate: -50% -50%;
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    background:
+        radial-gradient(circle at 50% 55%, #d9c29a 0 0.5rem, transparent 0.55rem),
+        radial-gradient(ellipse 1.2rem 1.05rem at 22% 50%, var(--ouro-claro) 90%, transparent 100%),
+        radial-gradient(ellipse 1.2rem 1.05rem at 78% 50%, var(--ouro-claro) 90%, transparent 100%);
+    filter: drop-shadow(0 2px 3px rgba(40, 30, 10, 0.25));
+}
+
+/* ============================================================ letreiro que sente a rolagem */
+
+.letreiro-trilha {
+    transform: skewX(var(--letreiro-inclina, 0deg));
+}
+
+/* ============================================================ ondas que respiram com a rolagem */
+
+@supports (animation-timeline: view()) {
+    .onda-frente {
+        transform-box: fill-box;
+        transform-origin: 50% 100%;
+        animation: onda-respira linear both;
+        animation-timeline: view();
+        animation-range: cover 0% cover 100%;
+    }
+
+    .onda-tras {
+        transform-box: view-box;
+    }
+}
+
+@keyframes onda-respira {
+    from {
+        transform: scaleY(0.45) scaleX(1.06);
+    }
+    50% {
+        transform: scaleY(1.25) scaleX(1);
+    }
+    to {
+        transform: scaleY(0.7) scaleX(1.04);
+    }
+}
+
+/* ============================================================ profundidade */
+
+[data-profundidade] {
+    will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .onda-frente,
+    .convite-seta,
+    .ceu-estrelas span {
+        animation: none !important;
+    }
+
+    .cartao-giro .cartao {
+        transform: none;
+        transition: none;
+    }
+
+    [data-profundidade] {
+        will-change: auto;
+    }
+}
+
+/* A vez de cada cartão vem do atraso do Revelar que o envolve. */
+.cartao-giro,
+.cartao-giro .cartao {
+    transition-delay: inherit;
+}
+
+.aliancas-estatica {
+    height: auto;
+    min-height: 26rem;
+    padding: 6rem 0 0;
+}
+
+.aliancas-estatica .aliancas-plano {
+    position: relative;
+    left: auto;
+    top: auto;
+    translate: none;
+    display: block;
+    margin: 2rem auto 0;
+}
+
+.aliancas-estatica .aliancas-frases {
+    position: relative;
+    inset: auto;
+    padding: 2rem 0 4rem;
+}
+
+.ceu-marco[hidden] {
+    display: none;
+}

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#efe1d8"/><stop offset="1" stop-color="#e4e3d2"/></linearGradient>
+<pattern id="p" width="25.2" height="25.2" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="25.2" stroke="#ffffff" stroke-opacity=".28" stroke-width="5.4"/></pattern></defs>
+<rect width="900" height="1200" fill="url(#g)"/><rect width="900" height="1200" fill="url(#p)"/>
+<rect x="45" y="45" width="810" height="1110" fill="none" stroke="#56664c" stroke-opacity=".35" stroke-width="2.7" stroke-dasharray="12.6 9" rx="9"/>
+<g transform="translate(450 465) scale(1.9800000000000002)" fill="none" stroke="#56664c" stroke-opacity=".55" stroke-width="2.2" stroke-linejoin="round"><rect x="-26" y="-16" width="52" height="36" rx="6"/><path d="M-10 -16 l4 -7 h12 l4 7"/><circle cx="0" cy="2" r="10"/></g>
+<g font-family="Georgia, 'Times New Roman', serif" text-anchor="middle" fill="#2b2420">
+<text x="450" y="609" font-size="30.6" letter-spacing="7.2" fill="#56664c">ENSAIO · FOTO 1 DE 4</text>
+<text x="450" y="681" font-size="59.4" font-style="italic">Retrato do casal</text>
+<text x="450" y="735" font-size="30.6" fill="#6e625a">sai da pasta ao abrir</text>
+<text x="450" y="1124.4" font-size="25.2" letter-spacing="2.7" fill="#6e625a">retrato · 3:4 · 900 × 1200</text>
+</g></svg>

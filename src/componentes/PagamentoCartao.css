@@ -1,0 +1,381 @@
+/* Cartão de crédito animado da etapa de pagamento. Medidas em cqi: o cartão escala com a largura do modal. */
+
+.cc {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+}
+
+.cc-palco {
+    container-type: inline-size;
+    width: min(100%, 22rem);
+    margin: 0.25rem auto 0.4rem;
+    perspective: 1400px;
+}
+
+.cc-cartao {
+    position: relative;
+    aspect-ratio: 1.586;
+    transform-style: preserve-3d;
+    transition: transform 0.8s var(--mola);
+}
+
+.cc-cartao.virado {
+    transform: rotateY(180deg);
+}
+
+.cc-face {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 5cqi;
+    background:
+        radial-gradient(120% 90% at 100% 0%, rgba(233, 220, 195, 0.14), transparent 55%),
+        linear-gradient(135deg, #3b332c, #1f1a16 70%);
+    box-shadow:
+        inset 0 0 0 1px rgba(233, 220, 195, 0.14),
+        0 30px 50px -22px rgba(43, 36, 32, 0.55),
+        0 8px 16px -8px rgba(43, 36, 32, 0.3);
+    color: #f6efe2;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+/* Anéis desfocados, como no cartão original, nas cores do site. Ficam atrás do conteúdo. */
+.cc-face::before,
+.cc-face::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    border-radius: 50%;
+    filter: blur(3.4cqi);
+    pointer-events: none;
+}
+
+.cc-face::before {
+    left: -18%;
+    top: -22%;
+    width: 72cqi;
+    height: 72cqi;
+    border: 4.2cqi solid rgba(201, 166, 107, 0.55);
+}
+
+.cc-face::after {
+    left: -48%;
+    top: 58%;
+    width: 72cqi;
+    height: 72cqi;
+    border: 4.2cqi solid rgba(138, 154, 123, 0.6);
+}
+
+.cc-face > * {
+    position: relative;
+    z-index: 1;
+}
+
+.cc-frente {
+    display: flex;
+    flex-direction: column;
+    padding: 6cqi 7cqi 6.5cqi;
+}
+
+.cc-verso {
+    transform: rotateY(180deg);
+    display: flex;
+    flex-direction: column;
+    padding: 7cqi 0 0;
+}
+
+/* -------------------------------------------------------------- frente */
+
+.cc-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.cc-monograma {
+    font-family: var(--serifa);
+    font-size: 6.4cqi;
+    letter-spacing: 0.04em;
+    color: #efe3cc;
+}
+
+.cc-monograma i,
+.cc-verso-texto i {
+    margin: 0 0.12em;
+    color: #c9a66b;
+    font-style: italic;
+}
+
+.cc-marca {
+    font-size: 3.6cqi;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(246, 239, 226, 0.82);
+    animation: cc-marca 0.45s var(--suave);
+}
+
+@keyframes cc-marca {
+    from {
+        opacity: 0;
+        transform: translateY(40%);
+    }
+}
+
+.cc-chip {
+    width: 11cqi;
+    height: 8.4cqi;
+    margin: 5.5cqi 0 auto;
+    border-radius: 1.6cqi;
+    background:
+        linear-gradient(90deg, transparent 32%, rgba(92, 70, 38, 0.35) 33% 35%, transparent 36% 64%, rgba(92, 70, 38, 0.35) 65% 67%, transparent 68%),
+        linear-gradient(180deg, transparent 46%, rgba(92, 70, 38, 0.35) 47% 53%, transparent 54%),
+        linear-gradient(135deg, #f0d9a4, #c9a66b 55%, #e8cf98);
+}
+
+.cc-numero {
+    display: flex;
+    align-self: flex-start;
+    height: 1.4em;
+    overflow: hidden;
+    font-size: 6.3cqi;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.cc-casa {
+    display: inline-flex;
+    justify-content: center;
+    width: 0.66em;
+}
+
+.cc-casa.grupo {
+    margin-right: 0.42em;
+}
+
+/* Cada casa tem duas linhas: o "#" e o dígito. Digitar sobe a coluna e o dígito desliza para o lugar. */
+.cc-digito {
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.32s var(--mola);
+}
+
+.cc-digito > span {
+    display: block;
+    height: 1.4em;
+}
+
+.cc-digito > span:first-child {
+    color: rgba(246, 239, 226, 0.36);
+}
+
+.cc-digito.cheio {
+    transform: translateY(-1.4em);
+}
+
+.cc-rodape {
+    display: flex;
+    gap: 5cqi;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-top: 4.5cqi;
+}
+
+.cc-titular,
+.cc-validade {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8cqi;
+    min-width: 0;
+}
+
+.cc-titular {
+    flex: 1;
+}
+
+.cc-titular small,
+.cc-validade small {
+    font-size: 2.6cqi;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(246, 239, 226, 0.55);
+}
+
+.cc-titular span,
+.cc-validade span {
+    overflow: hidden;
+    font-size: 4.1cqi;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Contorno que corre até o campo em foco. Posição e tamanho vêm do componente. */
+.cc-contorno {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    border-radius: 2.4cqi;
+    box-shadow:
+        inset 0 0 0 1px rgba(239, 227, 204, 0.85),
+        0 0 14px rgba(201, 166, 107, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        transform 0.42s var(--mola),
+        width 0.42s var(--mola),
+        height 0.42s var(--mola),
+        opacity 0.25s ease;
+}
+
+/* -------------------------------------------------------------- verso */
+
+.cc-tarja {
+    height: 15cqi;
+    background: linear-gradient(180deg, #14110e, #2a241f);
+}
+
+.cc-assinatura {
+    display: flex;
+    align-items: center;
+    gap: 3cqi;
+    margin: 6cqi 7cqi 0;
+}
+
+.cc-assinatura-faixa {
+    flex: 1;
+    height: 10cqi;
+    border-radius: 1.6cqi;
+    background: repeating-linear-gradient(-55deg, #efe6d6 0 2cqi, #e2d5bf 2cqi 4cqi);
+}
+
+.cc-cvv {
+    display: grid;
+    place-items: center;
+    min-width: 19cqi;
+    height: 10cqi;
+    padding: 0 2.5cqi;
+    border-radius: 1.6cqi;
+    background: #fffdf8;
+    color: var(--tinta);
+    font-size: 4.6cqi;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    transition: box-shadow 0.3s var(--mola);
+}
+
+.cc-cvv.ativo {
+    box-shadow:
+        0 0 0 0.6cqi rgba(201, 166, 107, 0.9),
+        0 0 18px rgba(201, 166, 107, 0.5);
+}
+
+.cc-verso-texto {
+    margin: auto 7cqi 6cqi;
+    font-family: var(--serifa);
+    font-size: 3.4cqi;
+    color: rgba(246, 239, 226, 0.6);
+}
+
+/* -------------------------------------------------------------- processando e aprovado */
+
+/* Um brilho atravessa o cartão enquanto o PagBank responde. */
+.cc-cartao.processando .cc-frente::after {
+    left: 0;
+    top: 0;
+    width: 45%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    filter: none;
+    background: linear-gradient(100deg, transparent, rgba(255, 244, 222, 0.22), transparent);
+    animation: cc-brilho 1.3s var(--suave) infinite;
+}
+
+@keyframes cc-brilho {
+    from {
+        transform: translateX(-120%) skewX(-12deg);
+    }
+    to {
+        transform: translateX(260%) skewX(-12deg);
+    }
+}
+
+.cc-cartao.aprovado {
+    animation: cc-aprovado 0.9s var(--mola);
+}
+
+.cc-cartao.aprovado .cc-frente {
+    box-shadow:
+        inset 0 0 0 1px rgba(201, 166, 107, 0.7),
+        0 0 0 6px rgba(201, 166, 107, 0.18),
+        0 30px 50px -22px rgba(43, 36, 32, 0.55);
+}
+
+@keyframes cc-aprovado {
+    40% {
+        transform: translateY(-6%) scale(1.03);
+    }
+}
+
+/* -------------------------------------------------------------- campos */
+
+.cc-campos {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.campo-erro {
+    color: var(--erro);
+    font-size: 0.75rem;
+}
+
+.campo input[aria-invalid="true"] {
+    box-shadow: inset 0 0 0 1px rgba(155, 61, 47, 0.55);
+}
+
+.cc-seguro {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+    margin: -0.2rem 0 0;
+    color: var(--tinta-fraca);
+    font-size: 0.75rem;
+    line-height: 1.45;
+}
+
+.cc-seguro svg {
+    flex: none;
+    margin-top: 0.1rem;
+}
+
+@media (max-width: 26rem) {
+    .cc .cc-dados {
+        flex-direction: column;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cc-cartao,
+    .cc-digito,
+    .cc-contorno {
+        transition: none;
+    }
+
+    .cc-marca,
+    .cc-cartao.aprovado,
+    .cc-cartao.processando .cc-frente::after {
+        animation: none;
+    }
+}

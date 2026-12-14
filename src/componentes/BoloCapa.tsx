@@ -29,12 +29,20 @@ export const BoloCapa = () => {
         let volta: { stop(): void } | null = null;
         let fim = 0;
         const semMovimento = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        const darVolta = () => {
+            if (!bolo.tour) return;
+            volta = HL.tour(stage, bolo.tour);
+            fim = window.setTimeout(() => volta?.stop(), 5200);
+        };
         const olho = new IntersectionObserver(
             ([e]) => {
                 if (!e.isIntersecting || semMovimento || !bolo.tour) return;
                 olho.disconnect();
-                volta = HL.tour(stage, bolo.tour);
-                fim = window.setTimeout(() => volta?.stop(), 5200);
+                // A capa já aparece em miniatura dentro do cartão, no meio do mergulho, os quadros mais caros da
+                // abertura. A volta espera o convite terminar de abrir para não disputar com ele.
+                const convite = document.querySelector(".convite");
+                if (convite && getComputedStyle(convite).visibility !== "hidden") window.addEventListener("convite-aberto", darVolta, { once: true });
+                else darVolta();
             },
             { threshold: 0.6 },
         );
@@ -42,6 +50,7 @@ export const BoloCapa = () => {
 
         return () => {
             olho.disconnect();
+            window.removeEventListener("convite-aberto", darVolta);
             clearTimeout(fim);
             volta?.stop();
             figura.destroy();

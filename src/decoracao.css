@@ -519,16 +519,15 @@
     perspective-origin: 50% 35%;
 }
 
+/* A inclinação (transform) e a sombra (--sx/--sy em cada .quadro-sombra) vêm do Mural3D.tsx; aqui o repouso. */
 .galeria-parede {
-    --rx: 0deg;
-    --ry: 0deg;
     --sx: 0;
     --sy: 0.4;
     position: relative;
     padding: clamp(8.5rem, 15vw, 12rem) clamp(1.25rem, 4.5vw, 4rem) clamp(8rem, 11vw, 9.5rem);
     border-radius: 1.75rem;
     transform-style: preserve-3d;
-    transform: rotateX(calc(2deg + var(--rx))) rotateY(var(--ry));
+    transform: rotateX(2deg);
     background:
         radial-gradient(70% 45% at 8% 100%, rgba(255, 196, 120, 0.3), transparent 70%),
         radial-gradient(70% 45% at 92% 100%, rgba(255, 196, 120, 0.3), transparent 70%),
@@ -561,8 +560,9 @@
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    opacity: 0.22;
-    mix-blend-mode: multiply;
+    /* Sem mix-blend-mode: dentro da parede 3D, a mistura obrigava o compositor a refazer a parede inteira a cada
+       quadro. O grão é escuro e fraco: por cima, com opacidade normal, fica igual. */
+    opacity: 0.17;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.6' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.42 0 0 0 0 0.32 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
@@ -583,6 +583,14 @@
     height: auto;
     pointer-events: none;
     transform: translateZ(60px);
+}
+
+/* A sombra fica no desenho, não na camada 3D: assim ela é pintada uma vez junto com a guirlanda.
+   No elemento que se move em 3D, o drop-shadow virava filtro do compositor, refeito a cada quadro. */
+.galeria-guirlanda-desenho {
+    display: block;
+    width: 100%;
+    height: auto;
     filter: drop-shadow(0 16px 12px rgba(50, 45, 25, 0.22));
 }
 
@@ -652,13 +660,15 @@
     --zz: calc(var(--z) + 25px);
 }
 
-/* Sombra projetada na parede: fica no plano da parede e anda com a "luz". */
+/* Sombra projetada na parede: fica no plano da parede e anda com a "luz".
+   Borda macia por box-shadow (pintada uma vez), não por filter: blur. O blur em cada plano 3D era refeito pelo
+   compositor a cada quadro, nove de uma vez: era o que travava o mural ao rolar e ao mexer o mouse. */
 .quadro-sombra {
     position: absolute;
-    inset: 8% 6% -2%;
-    border-radius: 6px;
-    background: rgba(45, 40, 22, 0.5);
-    filter: blur(16px);
+    inset: 15% 13% 5%;
+    border-radius: 18px;
+    background: rgba(45, 40, 22, 0.4);
+    box-shadow: 0 0 34px 16px rgba(45, 40, 22, 0.4);
     transform: translate3d(calc(var(--sx) * var(--zz)), calc(var(--sy) * var(--zz)), calc(var(--zz) * -1));
 }
 
@@ -931,7 +941,6 @@
     background: radial-gradient(ellipse 50% 60% at 50% 78%, #fffbe8 0 28%, #ffd98a 48%, #ff9f45 78%, rgba(255, 140, 50, 0) 100%);
     transform-origin: 50% 100%;
     animation: chama 2.6s var(--suave) calc(var(--i) * -0.7s) infinite alternate;
-    filter: blur(0.3px);
 }
 
 .vela-brilho {

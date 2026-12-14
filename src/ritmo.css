@@ -86,18 +86,32 @@ main > .banda-noite:last-child {
     fill: var(--onda-para);
 }
 
-.onda-virada svg {
+/* O espelho vai na caixa inteira: as camadas de dentro usam o transform para andar. */
+.onda-virada {
     transform: scaleX(-1);
 }
 
+.onda-tras,
+.onda-frente {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+}
+
+.onda-frente {
+    width: 100%;
+}
+
 .onda-tras {
+    width: 200%;
     opacity: 0.42;
     animation: onda-corre 26s linear infinite;
 }
 
 @keyframes onda-corre {
     to {
-        transform: translateX(-1200px);
+        transform: translateX(-50%);
     }
 }
 
@@ -108,7 +122,8 @@ main > .banda-noite:last-child {
     z-index: 2;
     margin: 0 -2rem;
     padding: 1.15rem 0;
-    overflow: hidden;
+    /* Sem overflow: hidden. Numa caixa girada, o recorte vira uma máscara que o compositor refaz a cada quadro
+       sobre a correia que anda. O html já corta o que passa das laterais (overflow-x: clip). */
     rotate: -1.4deg;
     background: var(--salvia-escura);
     color: var(--papel-claro);
@@ -118,11 +133,8 @@ main > .banda-noite:last-child {
 .letreiro-correia {
     display: flex;
     width: max-content;
-    animation: letreiro-corre 60s linear infinite;
-}
-
-.letreiro:hover .letreiro-correia {
-    animation-play-state: paused;
+    /* Movida pelo Letreiro.tsx (posição e inclinação no mesmo transform), numa camada só. */
+    will-change: transform;
 }
 
 .letreiro-trilha {
@@ -149,12 +161,6 @@ main > .banda-noite:last-child {
     font-style: normal;
 }
 
-@keyframes letreiro-corre {
-    to {
-        transform: translateX(-50%);
-    }
-}
-
 /* ------------------------------------------------------------ capa: aurora e brilhos */
 
 .capa-aurora {
@@ -165,10 +171,12 @@ main > .banda-noite:last-child {
     pointer-events: none;
 }
 
+/* Manchas de luz feitas com gradiente radial, sem filter: blur. O desfoque de 70px em camadas desse tamanho
+   pesava a cada quadro; o gradiente desenha a mesma borda macia de graça. */
 .capa-aurora span {
     position: absolute;
     border-radius: 50%;
-    filter: blur(70px);
+    background: radial-gradient(closest-side, var(--cor) 0%, color-mix(in srgb, var(--cor) 55%, transparent) 45%, transparent 100%);
     will-change: transform;
 }
 
@@ -177,7 +185,7 @@ main > .banda-noite:last-child {
     right: 18%;
     width: 36rem;
     height: 30rem;
-    background: rgba(138, 154, 123, 0.34);
+    --cor: rgba(138, 154, 123, 0.34);
     animation: aurora-a 19s ease-in-out infinite alternate;
 }
 
@@ -186,7 +194,7 @@ main > .banda-noite:last-child {
     left: 16%;
     width: 32rem;
     height: 26rem;
-    background: rgba(201, 166, 107, 0.26);
+    --cor: rgba(201, 166, 107, 0.26);
     animation: aurora-b 23s ease-in-out infinite alternate;
 }
 
@@ -195,7 +203,7 @@ main > .banda-noite:last-child {
     right: 34%;
     width: 22rem;
     height: 20rem;
-    background: rgba(232, 194, 178, 0.32);
+    --cor: rgba(232, 194, 178, 0.32);
     animation: aurora-c 17s ease-in-out infinite alternate;
 }
 
@@ -420,14 +428,10 @@ main > .banda-noite:last-child {
         padding: 0.85rem 0;
     }
 
-    .capa-aurora span {
-        filter: blur(50px);
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .onda-tras,
-    .letreiro-correia,
     .capa-aurora span,
     .capa-brilhos span,
     .capa-texto,
@@ -448,4 +452,18 @@ main > .banda-noite:last-child {
         background-size: 100% 1px;
         transition: none;
     }
+}
+
+/* ------------------------------------------------------------ pausa fora da tela (src/lib/pausa.ts) */
+
+/* As animações da saída da capa seguem a rolagem (animation-timeline) e não entram na pausa. */
+.fora-da-tela,
+.fora-da-tela *:not(.capa-texto, .capa-lado) {
+    animation-play-state: paused !important;
+}
+
+/* Longe da tela, a seção não é pintada nem vira camadas. A altura vem travada do pausa.ts
+   (contain-intrinsic-height), para a página não mudar de tamanho. */
+.adormecida {
+    content-visibility: auto;
 }

@@ -15,9 +15,17 @@
             href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..500&family=Manrope:wght@400;500;600&family=Caveat:wght@500;600&display=swap"
             rel="stylesheet"
         />
+        <!-- Selo de espera: aparece antes do JavaScript, sem depender de nada. O React troca pelo site. -->
+        <style>
+            html { background: #f8f3ea; }
+            .carregando { min-height: 100dvh; display: grid; place-items: center; background: radial-gradient(60rem 40rem at 50% 38%, #fdfaf3, transparent 70%), linear-gradient(180deg, #f3ecdf, #f8f3ea); }
+            .carregando-selo { width: 4.5rem; height: 4.5rem; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #8fa080, #5d6d52 55%, #46543d); box-shadow: 0 10px 24px -10px rgba(43, 36, 32, 0.45), inset 0 0 0 5px rgba(255, 255, 255, 0.08); animation: selo-respira 1.6s ease-in-out infinite; }
+            @keyframes selo-respira { 50% { transform: scale(0.92); opacity: 0.75; } }
+            @media (prefers-reduced-motion: reduce) { .carregando-selo { animation: none; } }
+        </style>
     </head>
     <body>
-        <div id="root"></div>
+        <div id="root"><div class="carregando" aria-busy="true"><span class="carregando-selo"></span></div></div>
         <script type="module" src="/src/main.tsx"></script>
     </body>
 </html>

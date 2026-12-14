@@ -54,22 +54,31 @@ export const Mural3D = ({ recados, novos }: { recados: Recado[]; novos: Set<stri
         let ativo = false;
         if (!el || semMovimento()) return;
 
+        // Escreve direto na parede e em cada sombra. Antes eram variáveis CSS na parede: herdadas, refaziam o
+        // estilo de todos os quadros, papéis e textos a cada quadro de animação.
+        let sombras: HTMLElement[] = [];
         const passo = () => {
             atual.x += (alvo.x - atual.x) * 0.08;
             atual.y += (alvo.y - atual.y) * 0.08;
             const p = parede.current;
             if (p) {
-                p.style.setProperty("--rx", `${(atual.y * -4).toFixed(3)}deg`);
-                p.style.setProperty("--ry", `${(atual.x * 6).toFixed(3)}deg`);
+                p.style.transform = `rotateX(${(2 + atual.y * -4).toFixed(3)}deg) rotateY(${(atual.x * 6).toFixed(3)}deg)`;
                 // A sombra dos quadros anda para o lado oposto da "luz".
-                p.style.setProperty("--sx", (atual.x * -0.35).toFixed(3));
-                p.style.setProperty("--sy", (0.4 + atual.y * -0.2).toFixed(3));
+                const sx = (atual.x * -0.35).toFixed(3);
+                const sy = (0.4 + atual.y * -0.2).toFixed(3);
+                for (const s of sombras) {
+                    s.style.setProperty("--sx", sx);
+                    s.style.setProperty("--sy", sy);
+                }
             }
             const parado = Math.abs(alvo.x - atual.x) < 0.001 && Math.abs(alvo.y - atual.y) < 0.001;
             quadro = parado ? 0 : requestAnimationFrame(passo);
         };
         const animar = () => {
-            if (!quadro && ativo) quadro = requestAnimationFrame(passo);
+            if (quadro || !ativo) return;
+            // Pega as sombras de novo a cada arrancada: "ver mais recados" acrescenta quadros.
+            sombras = [...(parede.current?.querySelectorAll<HTMLElement>(".quadro-sombra") ?? [])];
+            quadro = requestAnimationFrame(passo);
         };
 
         const mover = (e: PointerEvent) => {
@@ -121,7 +130,9 @@ export const Mural3D = ({ recados, novos }: { recados: Recado[]; novos: Set<stri
             <div className="galeria" ref={cena}>
                 <div className="galeria-parede" ref={parede}>
                     <div className="galeria-luz" aria-hidden />
-                    <Guirlanda className="galeria-guirlanda" />
+                    <div className="galeria-guirlanda">
+                        <Guirlanda className="galeria-guirlanda-desenho" />
+                    </div>
 
                     <ul className="galeria-quadros">
                         {lista.map((r) => {

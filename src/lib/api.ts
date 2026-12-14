@@ -37,6 +37,8 @@ export type Config = {
     musica_url: string | null;
     historia: Momento[];
     link_cartao: string;
+    // Chave pública do PagBank: com ela o cartão é pago dentro do site. Vazia, a opção de cartão some.
+    pagbank_chave_publica: string;
     taxa_cartao_pct: number;
     whatsapp: string;
     ensaio: FotoEnsaio[];
@@ -88,8 +90,9 @@ const demoConfig: Config = {
         { data: "2022", titulo: "A primeira casa", texto: "Uma sala pequena, muitas plantas e um sofá que mal passou pela porta.", imagem_url: "/fotos/historia-3.svg" },
         { data: "2025", titulo: "O pedido", texto: "No fim de tarde preferido dela, com um anel escondido no bolso do casaco.", imagem_url: "/fotos/historia-4.svg" },
     ],
-    // Na demonstração o link é de mentira: mostra o fluxo sem cobrar ninguém.
-    link_cartao: "https://exemplo.com/link-de-pagamento",
+    link_cartao: "",
+    // Na demonstração o cartão é de mentira: mostra o fluxo sem falar com o PagBank.
+    pagbank_chave_publica: "demo",
     taxa_cartao_pct: 0,
     whatsapp: "",
     ensaio: [
@@ -260,6 +263,31 @@ export const criarPedido = async (
     });
     falha(error);
     return data as PedidoCriado;
+};
+
+export type StatusCartao = "PAID" | "IN_ANALYSIS" | "AUTHORIZED" | "WAITING" | "DECLINED" | "CANCELED";
+export type DadosCartao = { cartao: string; titular: string; cpf: string; email: string };
+
+// Cobra um pedido no cartão pela Edge Function. O cartão já chega criptografado pelo SDK do PagBank.
+// Recusa e erro viram Error com a mensagem para o convidado; aprovado ou em análise voltam o status.
+export const pagarCartao = async (pedidoId: string, dados: DadosCartao): Promise<StatusCartao> => {
+    if (!supabase) {
+        await new Promise((r) => setTimeout(r, 1600));
+        // Na demonstração, cartão terminado em 0002 é recusado para mostrar o aviso.
+        if (dados.cartao.endsWith("0002")) throw new Error("O banco do cartão não aprovou o pagamento. Confira os dados ou tente outro cartão.");
+        return "PAID";
+    }
+    const { data, error } = await supabase.functions.invoke<{ status?: StatusCartao; erro?: string }>("pagar-cartao", {
+        body: { pedido_id: pedidoId, ...dados },
+    });
+    // Erro HTTP da função: a mensagem para o convidado vem no corpo.
+    if (error) {
+        const corpo = await (error as { context?: Response }).context?.json?.().catch(() => null);
+        throw new Error(corpo?.erro || "Não foi possível processar o cartão. Tente de novo.");
+    }
+    if (data?.erro) throw new Error(data.erro);
+    if (!data?.status) throw new Error("Não foi possível processar o cartão. Tente de novo.");
+    return data.status;
 };
 
 export const buscarProgressoViagem = async (): Promise<ProgressoViagem> => {

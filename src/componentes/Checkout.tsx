@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import QRCode from "qrcode";
-import { criarPedido, type Config, type Letra, type Metodo, type Papel, type PedidoCriado } from "../lib/api";
+import { criarPedido, modoDemo, pagarCartao, type Config, type Letra, type Metodo, type Papel, type PedidoCriado, type StatusCartao } from "../lib/api";
 import { entregarLembranca, gerarLembranca } from "../lib/lembranca";
 import { useCarrinho } from "../lib/carrinho";
 import { reais } from "../lib/formato";
+import { carregarPagBank, criptografarCartao } from "../lib/pagbank";
 import { gerarPix } from "../lib/pix";
 import { ChuvaArroz } from "./ChuvaArroz";
 import { Cartao, Check, Copiar, Fechar, Pix, Seta } from "./Icones";
+import { PagamentoCartao, type DadosFormCartao } from "./PagamentoCartao";
 import { Papel as PapelRecado } from "./Mural3D";
 
 const papeis: { valor: Papel; rotulo: string }[] = [
@@ -40,7 +41,10 @@ export const Checkout = ({ config, aberto, fechar }: { config: Config; aberto: b
     const [codigoPix, setCodigoPix] = useState("");
     const [copiado, setCopiado] = useState<"" | "codigo" | "chave" | "valor" | "pedido">("");
     const [metodo, setMetodo] = useState<Metodo>("pix");
-    const temCartao = !!config.link_cartao;
+    const [pagando, setPagando] = useState(false);
+    const [statusCartao, setStatusCartao] = useState<StatusCartao | null>(null);
+    const [erroCartao, setErroCartao] = useState("");
+    const temCartao = !!config.pagbank_chave_publica;
     const totalCartao = Math.round(total * (1 + (config.taxa_cartao_pct || 0) / 100));
     const caixa = useRef<HTMLDivElement>(null);
 
@@ -62,6 +66,8 @@ export const Checkout = ({ config, aberto, fechar }: { config: Config; aberto: b
             setTimeout(() => {
                 setEtapa("dados");
                 setPedido(null);
+                setStatusCartao(null);
+                setErroCartao("");
                 setRecado("");
                 setAnonimo(false);
             }, 400);
@@ -86,7 +92,6 @@ export const Checkout = ({ config, aberto, fechar }: { config: Config; aberto: b
             const nomes = linhas.map((l) => l.item.nome);
             setPresentes(nomes.length > 1 ? `${nomes.slice(0, -1).join(", ")} e ${nomes.at(-1)}` : nomes[0]);
             if (temCartao && metodo === "cartao") {
-                setChuva(Date.now());
                 setPedido(novo);
                 limpar();
                 setEtapa("cartao");
@@ -104,6 +109,8 @@ export const Checkout = ({ config, aberto, fechar }: { config: Config; aberto: b
                 descricao,
             });
             setCodigoPix(codigo);
+            // O gerador de QR só é baixado quando alguém paga por Pix.
+            const { default: QRCode } = await import("qrcode");
             setQr(await QRCode.toDataURL(codigo, { margin: 1, width: 560, color: { dark: "#2b2420", light: "#fffdf8" } }));
             setChuva(Date.now());
             setPedido(novo);
@@ -113,6 +120,25 @@ export const Checkout = ({ config, aberto, fechar }: { config: Config; aberto: b
             setErro(err instanceof Error ? err.message : "Não foi possível gerar o Pix.");
         } finally {
             setEnviando(false);
+        }
+    };
+
+    // Criptografa no navegador (SDK do PagBank) e manda só o texto cifrado para a Edge Function.
+    const pagar = async (d: DadosFormCartao) => {
+        if (!pedido) return;
+        setErroCartao("");
+        setPagando(true);
+        try {
+            const cartao = modoDemo ? `demo-${d.numero.slice(-4)}` : await criptografarCartao(config.pagbank_chave_publica, d);
+            const status = await pagarCartao(pedido.id, { cartao, titular: d.titular, cpf: d.cpf, email: d.email });
+            setStatusCartao(status);
+            setChuva(Date.now());
+            // Um instante para o cartão comemorar antes de virar a página.
+            setTimeout(() => setEtapa("obrigado"), status === "PAID" ? 1100 : 300);
+        } catch (err) {
+            setErroCartao(err instanceof Error ? err.message : "Não foi possível processar o cartão. Tente de novo.");
+        } finally {
+            setPagando(false);
         }
     };
 
@@ -258,7 +284,16 @@ export const Checkout = ({ config, aberto, fechar }: { config: Config; aberto: b
                                         </span>
                                     </label>
                                     <label className={`metodo ${metodo === "cartao" ? "ativo" : ""}`}>
-                                        <input type="radio" name="metodo" checked={metodo === "cartao"} onChange={() => setMetodo("cartao")} />
+                                        <input
+                                            type="radio"
+                                            name="metodo"
+                                            checked={metodo === "cartao"}
+                                            onChange={() => {
+                                                setMetodo("cartao");
+                                                // Adianta o download do SDK enquanto o convidado termina o formulário.
+                                                if (!modoDemo) carregarPagBank().catch(() => undefined);
+                                            }}
+                                        />
                                         <span className="metodo-icone" aria-hidden>
                                             <Cartao tamanho={20} />
                                         </span>
@@ -266,8 +301,8 @@ export const Checkout = ({ config, aberto, fechar }: { config: Config; aberto: b
                                             <strong>Cartão</strong>
                                             <small>
                                                 {config.taxa_cartao_pct > 0
-                                                    ? `Link de pagamento, +${String(config.taxa_cartao_pct).replace(".", ",")}% da maquininha`
-                                                    : "Link de pagamento seguro"}
+                                                    ? `Crédito à vista, +${String(config.taxa_cartao_pct).replace(".", ",")}% de taxa`
+                                                    : "Crédito à vista, aqui mesmo"}
                                             </small>
                                         </span>
                                     </label>
@@ -354,63 +389,31 @@ export const Checkout = ({ config, aberto, fechar }: { config: Config; aberto: b
                         <div className="checkout-pix checkout-cartao">
                             <span className="sobrancelha">Pedido {pedido.codigo}</span>
                             <h2 id="checkout-titulo" className="modal-titulo">
-                                Pague pelo link do cartão
+                                Pague com cartão
                             </h2>
                             <p className="modal-texto">{resumo}</p>
-
-                            <div className="pix-valor">{reais(pedido.total_centavos)}</div>
-
-                            <ol className="cartao-passos">
-                                <li>
-                                    <span>Copie o valor exato</span>
-                                    <button type="button" className="botao-secundario pequeno" onClick={() => copiar((pedido.total_centavos / 100).toFixed(2).replace(".", ","), "valor")}>
-                                        {copiado === "valor" ? <Check tamanho={14} /> : <Copiar tamanho={14} />}
-                                        <span>{copiado === "valor" ? "Copiado" : reais(pedido.total_centavos)}</span>
-                                    </button>
-                                </li>
-                                <li>
-                                    <span>
-                                        Escreva o código <strong>{pedido.codigo}</strong> no nome ou na descrição do pagamento
-                                    </span>
-                                    <button type="button" className="botao-secundario pequeno" onClick={() => copiar(pedido.codigo, "pedido")}>
-                                        {copiado === "pedido" ? <Check tamanho={14} /> : <Copiar tamanho={14} />}
-                                        <span>{copiado === "pedido" ? "Copiado" : pedido.codigo}</span>
-                                    </button>
-                                </li>
-                                <li>
-                                    <span>Abra o link, cole o valor e pague com o cartão</span>
-                                </li>
-                            </ol>
-
-                            <a className="botao-principal largo" href={config.link_cartao} target="_blank" rel="noopener noreferrer">
-                                <span>Abrir o link de pagamento</span>
-                                <span className="botao-principal-icone">
-                                    <Seta tamanho={16} />
-                                </span>
-                            </a>
-
-                            <p className="pix-dica">
-                                O código liga o pagamento ao seu presente. Sem ele os noivos conferem pelo valor, pelo nome e pelo horário.
-                                {config.whatsapp && (
-                                    <>
-                                        {" "}
-                                        Algum problema?{" "}
-                                        <a
-                                            href={linkWhats(config.whatsapp, `Oi! Paguei no cartão o pedido ${pedido.codigo} (${reais(pedido.total_centavos)}) da lista de presentes.`)}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                        >
-                                            Fale com os noivos
-                                        </a>
-                                        .
-                                    </>
-                                )}
-                            </p>
-
-                            <button className="botao-secundario largo" onClick={() => setEtapa("obrigado")}>
-                                <Check tamanho={16} />
-                                <span>Já paguei</span>
-                            </button>
+                            <PagamentoCartao
+                                total={pedido.total_centavos}
+                                monograma={[config.noivo.trim()[0] ?? "", config.noiva.trim()[0] ?? ""]}
+                                nomeSugerido={nome}
+                                enviando={pagando}
+                                aprovado={statusCartao === "PAID"}
+                                erro={erroCartao}
+                                aoPagar={pagar}
+                            />
+                            {config.whatsapp && (
+                                <p className="pix-dica">
+                                    Algum problema?{" "}
+                                    <a
+                                        href={linkWhats(config.whatsapp, `Oi! Tive um problema para pagar no cartão o pedido ${pedido.codigo} (${reais(pedido.total_centavos)}) da lista de presentes.`)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        Fale com os noivos
+                                    </a>
+                                    .
+                                </p>
+                            )}
                         </div>
                     )}
 
@@ -423,8 +426,11 @@ export const Checkout = ({ config, aberto, fechar }: { config: Config; aberto: b
                                 Muito obrigado, {nome.split(" ")[0]}!
                             </h2>
                             <p className="modal-texto">
-                                Assim que os noivos confirmarem o pagamento, o presente sai da lista
-                                {recado.trim() ? " e seu recado aparece no mural" : ""}.
+                                {statusCartao === "PAID"
+                                    ? `Pagamento aprovado! O presente já saiu da lista${recado.trim() ? " e seu recado já está no mural" : ""}.`
+                                    : statusCartao
+                                      ? `O PagBank está conferindo o pagamento. Quando aprovar, o presente sai da lista${recado.trim() ? " e seu recado aparece no mural" : ""}.`
+                                      : `Assim que os noivos confirmarem o pagamento, o presente sai da lista${recado.trim() ? " e seu recado aparece no mural" : ""}.`}
                             </p>
                             <button className="botao-principal largo" onClick={baixarCartao} disabled={gerandoCartao}>
                                 <span>{gerandoCartao ? "Preparando o cartão…" : "Baixar cartão de lembrança"}</span>

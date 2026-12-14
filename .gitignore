@@ -25,3 +25,6 @@ dist-ssr
 
 .env
 .env.local
+
+# Traces de desempenho do Chrome
+Trace-*.json.gz

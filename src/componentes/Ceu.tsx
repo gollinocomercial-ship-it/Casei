@@ -45,20 +45,38 @@ export const Ceu = ({ eventos }: { eventos: Evento[] }) => {
             const lua = q(".ceu-lua")[0] as HTMLElement;
             const brilhoEstrelas = q(".ceu-estrelas")[0] as HTMLElement;
             const marcos = q(".ceu-marco") as HTMLElement[];
+            const fundos = q(".ceu-fundo") as HTMLElement[];
             const cartoes = gsap.utils.toArray<HTMLElement>(".dia-evento", el.closest("section"));
-            const alto = gsap.utils.interpolate(ceus.map((c) => c[0]));
-            const baixo = gsap.utils.interpolate(ceus.map((c) => c[1]));
+
+            // Medida guardada: ler clientWidth no meio do quadro, depois de outras cenas escreverem, forçava layout.
+            let l = el.clientWidth;
+            let h = el.clientHeight;
+            const medida = new ResizeObserver(() => {
+                l = el.clientWidth;
+                h = el.clientHeight;
+            });
+            medida.observe(el);
+
+            // Só escreve o que mudou.
+            const escritas = new Map<HTMLElement, string>();
+            const opacidade = (alvo: HTMLElement, v: number) => {
+                const texto = v.toFixed(3);
+                if (escritas.get(alvo) === texto) return;
+                escritas.set(alvo, texto);
+                alvo.style.opacity = texto;
+            };
 
             const aplicar = (s: number) => {
-                const { clientWidth: l, clientHeight: h } = el;
-                el.style.setProperty("--ceu-alto", alto(s));
-                el.style.setProperty("--ceu-baixo", baixo(s));
+                // Os quatro céus estão empilhados e cada um acende por cima do anterior: a mistura de opacidade
+                // é a mesma interpolação de cor de antes, mas no compositor. Trocar o gradiente repintava a faixa.
+                const trecho = s * (ceus.length - 1);
+                fundos.forEach((f, i) => i > 0 && opacidade(f, gsap.utils.clamp(0, 1, trecho - (i - 1))));
                 // O sol desce da esquerda e mergulha atrás dos morros; a lua sobe à direita.
                 sol.style.transform = `translate(${l * (0.08 + 0.8 * s)}px, ${h * (0.18 + 0.78 * Math.pow(s, 1.4))}px)`;
                 const subida = gsap.utils.clamp(0, 1, (s - 0.62) / 0.38);
                 lua.style.transform = `translate(${l * 0.86}px, ${h * (0.72 - 0.5 * subida)}px)`;
-                lua.style.opacity = String(subida);
-                brilhoEstrelas.style.opacity = String(gsap.utils.clamp(0, 1, (s - 0.55) / 0.3));
+                opacidade(lua, subida);
+                opacidade(brilhoEstrelas, gsap.utils.clamp(0, 1, (s - 0.55) / 0.3));
                 horas.forEach((hora, i) => {
                     const aceso = hora !== null && s >= fracao(hora) - 0.005;
                     marcos[i]?.classList.toggle("aceso", aceso);
@@ -68,7 +86,7 @@ export const Ceu = ({ eventos }: { eventos: Evento[] }) => {
 
             if (semMovimento()) {
                 aplicar(0.4);
-                return;
+                return () => medida.disconnect();
             }
             aplicar(0);
             const estado = { s: 0 };
@@ -78,12 +96,16 @@ export const Ceu = ({ eventos }: { eventos: Evento[] }) => {
                 onUpdate: () => aplicar(estado.s),
                 scrollTrigger: { trigger: el, start: "top 80%", end: "bottom 15%", scrub: 0.6 },
             });
+            return () => medida.disconnect();
         },
         { scope: ceu },
     );
 
     return (
         <div ref={ceu} className="ceu" aria-hidden>
+            {ceus.map(([alto, baixo], i) => (
+                <div key={i} className="ceu-fundo" style={{ background: `linear-gradient(180deg, ${alto}, ${baixo})`, opacity: i ? 0 : 1 }} />
+            ))}
             <div className="ceu-estrelas">
                 {estrelas.map((e, i) => (
                     <span key={i} style={{ left: e.left, top: e.top, animationDelay: e.animationDelay, scale: String(e.scale) }} />

@@ -39,7 +39,12 @@ html {
 
 body {
     margin: 0;
-    background: var(--papel);
+    /* Grão de papel no próprio fundo (a opacidade de 5% vai dentro do SVG). Antes era uma camada fixa de tela
+       cheia por cima de tudo: o compositor misturava essa camada em todo quadro, e o trace mostrou a thread de
+       composição saturada. */
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"),
+        var(--papel);
     color: var(--tinta);
     font-family: var(--texto);
     font-size: 1rem;
@@ -47,17 +52,6 @@ body {
     -webkit-font-smoothing: antialiased;
     min-height: 100dvh;
     overflow-x: clip; /* fundos das seções vazam para as laterais de propósito */
-}
-
-/* Grão de papel, fixo para não repintar ao rolar. */
-body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 100;
-    opacity: 0.05;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 h1,
@@ -119,20 +113,19 @@ img {
     text-transform: uppercase;
 }
 
+/* Sem filter: blur na entrada. O desfoque animado é refeito pelo compositor a cada quadro, sobre o bloco
+   inteiro (e por cima do giro 3D dos cartões): era o que mais travava a grade de presentes. */
 .revelar {
     opacity: 0;
     transform: translateY(2.5rem);
-    filter: blur(6px);
     transition:
         opacity 0.9s var(--suave),
-        transform 1.1s var(--suave),
-        filter 0.9s var(--suave);
+        transform 1.1s var(--suave);
 }
 
 .revelar.visivel {
     opacity: 1;
     transform: none;
-    filter: none;
 }
 
 /* Moldura dupla: bandeja externa + núcleo. */
@@ -309,9 +302,8 @@ img {
     gap: 0.25rem;
     padding: 0.35rem;
     border-radius: 999px;
-    background: rgba(255, 253, 248, 0.72);
-    backdrop-filter: blur(18px) saturate(1.4);
-    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    /* Sem backdrop-filter: fixa sobre a página que rola, o desfoque era refeito em todo quadro. Quase opaca no lugar. */
+    background: rgba(255, 253, 248, 0.95);
     box-shadow:
         inset 0 0 0 1px var(--linha),
         0 10px 30px -12px rgba(64, 44, 20, 0.18);
@@ -406,7 +398,7 @@ img {
 
 .capa {
     position: relative;
-    min-height: 100dvh;
+    min-height: 100svh;
     display: grid;
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     align-items: center;
@@ -1919,7 +1911,6 @@ img {
     .revelar {
         opacity: 1;
         transform: none;
-        filter: none;
     }
 }
 

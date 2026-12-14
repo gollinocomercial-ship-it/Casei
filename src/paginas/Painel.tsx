@@ -17,6 +17,8 @@ type Pedido = {
     recado_visivel: boolean;
     sem_estoque: boolean;
     metodo: "pix" | "cartao";
+    pagamento_status: string | null;
+    pagamento_mensagem: string | null;
     agradecido: boolean;
     criado_em: string;
     confirmado_em: string | null;
@@ -319,6 +321,11 @@ const Pedidos = ({ aoContar }: { aoContar: (n: number) => void }) => {
                                 <span className="pedido-nome">
                                     {p.nome}
                                     <span className={`pedido-metodo ${p.metodo}`}>{p.metodo === "cartao" ? "Cartão" : "Pix"}</span>
+                                    {p.metodo === "cartao" && p.pagamento_status && (
+                                        <span className="pedido-metodo" title={p.pagamento_mensagem ?? undefined}>
+                                            {({ PAID: "Aprovado no PagBank", DECLINED: "Recusado", IN_ANALYSIS: "Em análise", CANCELED: "Cancelado/estornado", ERRO: "Erro no cartão" } as Record<string, string>)[p.pagamento_status] ?? p.pagamento_status}
+                                        </span>
+                                    )}
                                 </span>
                             </div>
                             <span className="pedido-valor">{reais(p.total_centavos)}</span>
@@ -855,7 +862,7 @@ const Configuracoes = () => {
         { id: "historia", texto: "Nossa história com fotos", feito: c.historia.length > 0 && c.historia.every((m) => m.imagem_url) },
         { id: "ensaio", texto: "Quatro fotos do ensaio", detalhe: `${c.ensaio.length} de 4`, feito: c.ensaio.length === 4 },
         { id: "dia", texto: "Programação do dia com endereços", feito: c.eventos.length > 0 && c.eventos.every((e) => e.endereco) },
-        { id: "cartao", texto: "Link de pagamento do cartão", detalhe: "Opcional", feito: !!c.link_cartao },
+        { id: "cartao", texto: "Cartão pelo PagBank", detalhe: "Opcional", feito: !!c.pagbank_chave_publica },
     ];
 
     const campo = (chave: keyof Config, rotulo: string, extra: Record<string, unknown> = {}) => (
@@ -914,7 +921,16 @@ const Configuracoes = () => {
                 <legend>
                     <Cartao tamanho={16} /> Cartão de crédito
                 </legend>
-                {campo("link_cartao", "Link de pagamento (valor aberto)", { type: "url", placeholder: "https://…" })}
+                <label className="campo">
+                    <span>Chave pública do PagBank</span>
+                    <textarea
+                        rows={3}
+                        value={c.pagbank_chave_publica ?? ""}
+                        onChange={(e) => setC({ ...c, pagbank_chave_publica: e.target.value.trim() })}
+                        placeholder="MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA…"
+                        spellCheck={false}
+                    />
+                </label>
                 <div className="campos-lado">
                     <label className="campo">
                         <span>Acréscimo no cartão (%)</span>
@@ -930,8 +946,8 @@ const Configuracoes = () => {
                     {campo("whatsapp", "WhatsApp para dúvidas", { inputMode: "tel", placeholder: "5511999999999" })}
                 </div>
                 <p className="painel-dica">
-                    Use um link em que o convidado digita o valor. O site mostra o valor exato e pede o código do pedido na descrição.
-                    Com acréscimo 0 o casal absorve a taxa. Vazio, a opção de cartão some do site. Pagamento no CNPJ do MEI conta como
+                    O convidado paga no próprio site e o pedido se confirma sozinho quando o PagBank aprova. A chave pública não é
+                    segredo; o token da conta fica só no servidor. Com acréscimo 0 o casal absorve a taxa. Sem chave, a opção de cartão some do site. Pagamento no CNPJ do MEI conta como
                     faturamento: confirme com o contador.
                 </p>
             </fieldset>

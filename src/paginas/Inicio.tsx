@@ -39,6 +39,7 @@ import { GrandeDia } from "../componentes/GrandeDia";
 import { Quiz } from "../componentes/Quiz";
 import { Aliancas } from "../componentes/Aliancas";
 import { useProfundidade } from "../lib/profundidade";
+import { pausarForaDaTela } from "../lib/pausa";
 
 // Recados confirmados aparecem sem recarregar: o mural consulta de tempos em tempos.
 const INTERVALO_MURAL = modoDemo ? 12000 : 30000;
@@ -115,6 +116,10 @@ export const Inicio = () => {
         };
     }, []);
 
+    // As seções só existem depois que os dados chegam.
+    const temMural = mural.length > 0;
+    useEffect(() => (config ? pausarForaDaTela() : undefined), [config, temMural]);
+
     const visiveis = useMemo(() => {
         const { min, max } = faixas[faixa];
         // Disponíveis primeiro; os já presenteados vão para o fim.
@@ -127,7 +132,13 @@ export const Inicio = () => {
     const abertos = useMemo(() => itens.filter((i) => i.modo === "contribuicao"), [itens]);
 
     if (erro) return <p className="carregando">{erro}</p>;
-    if (!config) return <div className="carregando" aria-busy="true" />;
+    // O mesmo selo do index.html: a troca do HTML para o React não pisca.
+    if (!config)
+        return (
+            <div className="carregando" aria-busy="true">
+                <span className="carregando-selo" />
+            </div>
+        );
 
     const primeiroNome = (n: string) => n.split(" ")[0];
     const itemViagem = itens.find((i) => i.id === config.item_viagem_id);
@@ -276,7 +287,7 @@ export const Inicio = () => {
                                 Escolha um <em>presente</em>
                             </h2>
                             <p className="secao-texto">
-                                {config.link_cartao ? "Pague por Pix ou cartão, direto para os noivos." : "Cada presente vira um Pix direto para os noivos."} Dá para escolher mais de um e montar um carrinho.
+                                {config.pagbank_chave_publica ? "Pague por Pix ou cartão, direto para os noivos." : "Cada presente vira um Pix direto para os noivos."} Dá para escolher mais de um e montar um carrinho.
                             </p>
                         </Revelar>
 

@@ -88,17 +88,29 @@ export const Historia = ({ momentos, ano }: { momentos: Momento[]; ano?: string 
             const luzes = folhas.map((f) => Array.from(f.querySelectorAll<HTMLElement>(".album-luz")));
             const facilita = gsap.parseEase("power2.inOut");
             const estado = { p: 0 };
+            // Só escreve o que mudou: folhas paradas (já viradas ou ainda por virar) não tocam no estilo,
+            // e trocar o z-index à toa reordenava as camadas.
+            const escritas = folhas.map(() => ({ giro: "", z: "", brilho: "" }));
+            // No celular o álbum é um calendário: a folha vira para cima pela espiral (eixo X), não para o lado.
+            // De lado, numa página só, ela saía da tela e sumia no vazio.
+            const celular = window.matchMedia("(max-width: 48rem)");
 
             const aplicar = () => {
                 const p = estado.p;
                 folhas.forEach((folha, k) => {
                     const t = gsap.utils.clamp(0, 1, p - k);
                     const e = facilita(t);
-                    folha.style.transform = `rotateY(${-180 * e}deg)`;
+                    const feito = escritas[k];
+                    const giro = celular.matches ? `rotateX(${(180 * e).toFixed(2)}deg)` : `rotateY(${(-180 * e).toFixed(2)}deg)`;
+                    if (giro !== feito.giro) folha.style.transform = feito.giro = giro;
                     // Virando, fica por cima de tudo; depois, as viradas se empilham na ordem.
-                    folha.style.zIndex = String(t > 0 && t < 1 ? 3 * n : t >= 1 ? k + 1 : 2 * n - k);
-                    const brilho = String(Math.sin(Math.PI * e) * 0.7);
-                    luzes[k].forEach((luz) => (luz.style.opacity = brilho));
+                    const z = String(t > 0 && t < 1 ? 3 * n : t >= 1 ? k + 1 : 2 * n - k);
+                    if (z !== feito.z) folha.style.zIndex = feito.z = z;
+                    const brilho = (Math.sin(Math.PI * e) * 0.7).toFixed(3);
+                    if (brilho !== feito.brilho) {
+                        feito.brilho = brilho;
+                        luzes[k].forEach((luz) => (luz.style.opacity = brilho));
+                    }
                 });
                 if (contador.current) contador.current.textContent = `${Math.min(n, Math.floor(p + 0.5) + 1)} / ${n}`;
             };

@@ -4,17 +4,52 @@
 
 .convite {
     position: relative;
-    z-index: 1;
-    height: 100dvh;
+    z-index: 15; /* acima da capa (sem z-index) e abaixo da ilha de navegação (20) */
+    height: 100svh;
+    /* A capa começa embaixo do convite. O ScrollTrigger leva esta margem para o pin-spacer. */
+    margin-bottom: -100svh;
     display: grid;
     place-items: center;
     align-content: center;
     gap: 2.25rem;
     padding: 1.5rem;
     overflow: hidden;
+}
+
+.convite-fundo {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     background:
         radial-gradient(60rem 40rem at 50% 38%, #fdfaf3, transparent 70%),
         linear-gradient(180deg, #f3ecdf, var(--papel));
+}
+
+/* Janela do mergulho: quatro faixas de papel liso, atrás do fundo, que cercam o miolo do cartão.
+   Só andam por transform (compositor); o fundo com gradiente some por cima delas no início do mergulho. */
+.convite-janela {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+}
+
+.convite-faixa {
+    position: absolute;
+    inset: 0;
+    background: #f6efe4;
+    will-change: transform;
+}
+
+/* Peças que se movem e esmaecem com a rolagem ganham camada própria: sem isso, as sombras largas das costas
+   e o drop-shadow da aba eram repintados a cada quadro. */
+.convite .envelope-costas,
+.convite .envelope-bolso,
+.convite .envelope-aba,
+.convite-selo-a,
+.convite-selo-b,
+.convite .envelope-cartao-texto {
+    will-change: transform, opacity;
 }
 
 /* A rolagem comanda tudo: sem transições do CSS brigando com o GSAP. */
@@ -123,7 +158,7 @@
 
 .aliancas {
     position: relative;
-    height: 100dvh;
+    height: 100svh;
     overflow: hidden;
     background:
         radial-gradient(42rem 30rem at 50% 52%, rgba(233, 220, 195, 0.55), transparent 70%),
@@ -195,7 +230,7 @@
 
 .album-cena {
     position: relative;
-    height: 100dvh;
+    height: 100svh;
     display: grid;
     place-items: center;
     align-content: center;
@@ -209,7 +244,7 @@
 
 .album {
     --pag-l: min(25rem, 42vw);
-    --pag-a: min(31rem, 58dvh);
+    --pag-a: min(31rem, 58svh);
     position: relative;
     width: calc(var(--pag-l) * 2);
     height: var(--pag-a);
@@ -420,17 +455,55 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* No celular o álbum mostra uma página só: as folhas viram para fora e somem. */
+/* No celular o álbum vira um calendário de uma página só, com espiral no alto: cada folha sobe,
+   passa por cima da espiral e some atrás dela, revelando a próxima por baixo. */
 @media (max-width: 48rem) {
     .album {
         --pag-l: min(22rem, 84vw);
-        --pag-a: min(32rem, 62dvh);
+        --pag-a: min(32rem, 60svh);
         width: var(--pag-l);
+        margin-top: 0.8rem;
+        perspective: 1800px;
     }
 
     .album::before {
-        inset: -0.6rem -0.6rem -0.6rem -0.9rem;
+        inset: -1.3rem -0.6rem -0.6rem;
         background: linear-gradient(160deg, #6c7c61, var(--salvia-escura));
+    }
+
+    /* Espiral: argolas douradas presas na capa, por cima das folhas. */
+    .album::after {
+        content: "";
+        position: absolute;
+        z-index: 999;
+        top: -1.05rem;
+        left: 0.9rem;
+        right: 0.9rem;
+        height: 1.6rem;
+        background:
+            radial-gradient(ellipse 0.2rem 0.62rem at 50% 50%, transparent 72%, var(--ouro) 76%, #a8834a 92%, transparent 100%)
+            0 0 / 1.15rem 100% repeat-x;
+        filter: drop-shadow(0 2px 1px rgba(40, 30, 15, 0.35));
+        pointer-events: none;
+    }
+
+    .album-folha {
+        transform-origin: center top;
+    }
+
+    .album-direita,
+    .album-frente {
+        border-radius: 0 0 0.35rem 0.35rem;
+    }
+
+    /* Sombra junto à espiral, não mais junto à lombada. */
+    .album-direita::after,
+    .album-frente::after {
+        background: linear-gradient(180deg, rgba(80, 56, 24, 0.16), transparent 12%);
+    }
+
+    .album-luz {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(80, 56, 24, 0.22));
     }
 
     .album-esquerda {
@@ -450,25 +523,43 @@
 /* ============================================================ o dia passando no céu */
 
 .ceu {
-    --ceu-alto: #f7d9a8;
-    --ceu-baixo: #fbeedd;
     position: relative;
     max-width: 60rem;
     height: clamp(13rem, 30vw, 17rem);
     margin: 0 auto clamp(2.5rem, 5vw, 3.5rem);
     overflow: hidden;
     border-radius: 2rem;
-    background: linear-gradient(180deg, var(--ceu-alto), var(--ceu-baixo));
+    background: linear-gradient(180deg, #f7d9a8, #fbeedd);
     box-shadow:
         inset 0 0 0 1px var(--linha),
         var(--sombra);
     isolation: isolate;
 }
 
+/* Tarde, hora dourada, crepúsculo e noite empilhados; o Ceu.tsx acende cada um pela opacidade
+   (no compositor, sem repintar). */
+.ceu-fundo {
+    position: absolute;
+    inset: 0;
+    will-change: opacity;
+}
+
+/* O contorno interno do .ceu ficaria por baixo dos fundos: vai por cima de tudo. */
+.ceu::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--linha);
+    pointer-events: none;
+}
+
 .ceu-estrelas {
     position: absolute;
     inset: 0 0 35%;
     opacity: 0;
+    will-change: opacity;
 }
 
 .ceu-estrelas span {
@@ -644,36 +735,60 @@
 
 /* ============================================================ presentes que entram virando */
 
-.cartao-giro {
-    perspective: 1400px;
-}
-
+/* O cartão gira numa camada plana só: perspective() no próprio transform, sem preserve-3d nem
+   backface-visibility. Antes cada cartão tinha 2 a 3 camadas 3D ordenadas pelo compositor a cada quadro.
+   O verso cobre o cartão na primeira metade da volta (de costas) e some no instante em que ele fica de lado:
+   o meio da animação é exatamente o cartão a 90 graus. O papel listrado com laço é simétrico, então vê-lo
+   espelhado não muda nada. A vez de cada cartão vem do --atraso do Revelar que o envolve. */
 .cartao-giro .cartao {
     position: relative;
-    transform-style: preserve-3d;
-    transform: rotateY(-180deg);
-    transition: transform 1.15s var(--mola);
 }
 
 .revelar.visivel .cartao-giro .cartao {
-    transform: none;
+    animation: cartao-vira 1.15s var(--atraso, 0ms) backwards;
 }
 
-.revelar.visivel .cartao-giro .cartao:hover {
-    transform: translateY(-4px);
+.revelar.visivel .cartao-giro .cartao-verso {
+    animation: verso-some 1.15s linear var(--atraso, 0ms) both;
 }
 
-.cartao-giro .cartao-nucleo {
-    backface-visibility: hidden;
+@keyframes cartao-vira {
+    0% {
+        transform: perspective(1400px) rotateY(-180deg);
+        animation-timing-function: cubic-bezier(0.45, 0, 0.9, 0.6);
+    }
+    50% {
+        transform: perspective(1400px) rotateY(-90deg);
+        animation-timing-function: cubic-bezier(0.1, 0.55, 0.2, 1);
+    }
+    100% {
+        transform: perspective(1400px) rotateY(0deg);
+    }
 }
 
-/* Verso: papel de presente listrado com laço. */
+@keyframes verso-some {
+    0%,
+    50% {
+        opacity: 1;
+    }
+    50.01%,
+    100% {
+        opacity: 0;
+    }
+}
+
+.revelar.assentado .cartao-verso {
+    display: none;
+}
+
+/* Verso: papel de presente listrado com laço, por cima do cartão enquanto ele está de costas. */
 .cartao-verso {
     position: absolute;
+    z-index: 1;
     inset: 0.4rem;
     border-radius: calc(1.75rem - 0.4rem);
-    backface-visibility: hidden;
-    transform: rotateY(180deg);
+    pointer-events: none;
+    opacity: 0;
     background:
         linear-gradient(90deg, transparent calc(50% - 0.9rem), var(--ouro-claro) calc(50% - 0.9rem), var(--ouro-claro) calc(50% + 0.9rem), transparent calc(50% + 0.9rem)),
         linear-gradient(180deg, transparent calc(42% - 0.9rem), var(--ouro-claro) calc(42% - 0.9rem), var(--ouro-claro) calc(42% + 0.9rem), transparent calc(42% + 0.9rem)),
@@ -697,25 +812,15 @@
     filter: drop-shadow(0 2px 3px rgba(40, 30, 10, 0.25));
 }
 
-/* ============================================================ letreiro que sente a rolagem */
-
-.letreiro-trilha {
-    transform: skewX(var(--letreiro-inclina, 0deg));
-}
-
 /* ============================================================ ondas que respiram com a rolagem */
 
 @supports (animation-timeline: view()) {
+    /* O pé do SVG é o pé da onda: a frente respira a partir de baixo. */
     .onda-frente {
-        transform-box: fill-box;
         transform-origin: 50% 100%;
         animation: onda-respira linear both;
         animation-timeline: view();
         animation-range: cover 0% cover 100%;
-    }
-
-    .onda-tras {
-        transform-box: view-box;
     }
 }
 
@@ -744,20 +849,14 @@
         animation: none !important;
     }
 
-    .cartao-giro .cartao {
-        transform: none;
-        transition: none;
+    .cartao-giro .cartao,
+    .cartao-giro .cartao-verso {
+        animation: none !important;
     }
 
     [data-profundidade] {
         will-change: auto;
     }
-}
-
-/* A vez de cada cartão vem do atraso do Revelar que o envolve. */
-.cartao-giro,
-.cartao-giro .cartao {
-    transition-delay: inherit;
 }
 
 .aliancas-estatica {

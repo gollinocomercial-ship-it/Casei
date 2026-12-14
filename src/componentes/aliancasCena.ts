@@ -17,6 +17,8 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 export type CenaAliancas = {
     definir: (p: number) => void;
+    // Par já entrelaçado: desenha o quadro final uma vez e para o laço. A tela guarda a imagem; a GPU descansa.
+    congelar: () => void;
     redimensionar: () => void;
     destruir: () => void;
 };
@@ -30,7 +32,8 @@ const suave = (a: number, b: number, x: number) => {
 // esconde o instante em que uma atravessa a outra); p = 1: entrelaçadas, o par girando devagar.
 export const criarCenaAliancas = (tela: HTMLCanvasElement): CenaAliancas => {
     const renderizador = new WebGLRenderer({ canvas: tela, antialias: true, alpha: true, powerPreference: "high-performance" });
-    renderizador.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    // 1.5 já fica nítido no ouro; acima disso o custo por quadro cresce mais que a diferença visível.
+    renderizador.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderizador.outputColorSpace = SRGBColorSpace;
     renderizador.toneMapping = ACESFilmicToneMapping;
     renderizador.toneMappingExposure = 1.05;
@@ -46,7 +49,7 @@ export const criarCenaAliancas = (tela: HTMLCanvasElement): CenaAliancas => {
 
     const camera = new PerspectiveCamera(32, 1, 0.1, 100);
 
-    const aro = new TorusGeometry(1, 0.12, 64, 220);
+    const aro = new TorusGeometry(1, 0.12, 48, 160);
     const ouro = new MeshPhysicalMaterial({ color: 0xd9ad62, metalness: 1, roughness: 0.16, clearcoat: 0.5, clearcoatRoughness: 0.1 });
     const ouroClaro = new MeshPhysicalMaterial({ color: 0xeacb8f, metalness: 1, roughness: 0.2, clearcoat: 0.5, clearcoatRoughness: 0.1 });
 
@@ -130,6 +133,15 @@ export const criarCenaAliancas = (tela: HTMLCanvasElement): CenaAliancas => {
         definir: (p) => {
             progresso = p;
             if (!rodando) desenhar(relogio);
+        },
+        congelar: () => {
+            progresso = 1;
+            rodando = false;
+            cancelAnimationFrame(quadro);
+            olho.disconnect();
+            // Relógio fixo: o quadro congelado (e o redesenho ao redimensionar) é sempre o mesmo.
+            relogio = 0;
+            desenhar(relogio);
         },
         redimensionar: () => {
             redimensionar();

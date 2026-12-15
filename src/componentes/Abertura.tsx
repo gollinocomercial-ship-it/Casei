@@ -93,7 +93,7 @@ export const Abertura = ({ noivo, noiva }: { noivo: string; noiva: string }) => 
             // Tudo que depende do layout é lido UMA vez (e de novo quando o ScrollTrigger recalcula).
             // Antes, cada quadro lia offsets e getComputedStyle logo depois de escrever transforms: o navegador
             // refazia estilo e layout da página inteira 60 vezes por segundo.
-            type Medidas = { vw: number; vh: number; fw: number; fh: number; w: number; h: number; cx0: number; cy0: number; moldura: number; escalaFim: number; docX: number; docY: number };
+            type Medidas = { vw: number; vh: number; fw: number; fh: number; w: number; h: number; cx0: number; cy0: number; moldura: number; escalaFim: number; docX: number; capaW: number };
             let medidas: Medidas | null = null;
             const medir = (): Medidas => {
                 const vw = document.documentElement.clientWidth;
@@ -120,35 +120,47 @@ export const Abertura = ({ noivo, noiva }: { noivo: string; noiva: string }) => 
                     // Escala final: a janela cobre a tela com folga, e a moldura dourada sai pelas bordas.
                     escalaFim: Math.max((vw * 1.1) / (w - 2 * moldura), (vh * 1.1) / (h - 2 * moldura)),
                     docX: doc.x,
-                    docY: doc.y,
+                    capaW: capa?.offsetWidth ?? vw,
                 };
             };
             const zoom = gsap.parseEase("power1.in");
 
-            // A capa rola por baixo do convite preso; a posição dela depende da rolagem DESTE quadro.
-            // Vem do Lenis (sem ler window.scrollY, que força layout) e é reaplicada a cada evento de rolagem.
-            let capaAlvo: { ox: number; oy: number; k: number } | null = null;
-            const posicionarCapa = () => {
-                if (!capa || !capaAlvo || !medidas) return;
-                const { ox, oy, k } = capaAlvo;
-                gsap.set(capa, {
-                    transformOrigin: "0 0",
-                    x: ox + k * medidas.docX - medidas.docX,
-                    y: oy - (medidas.docY - lenis.scroll),
-                    scale: k,
+            // Durante o mergulho a capa fica PRESA na tela (fixed), com um espaço do mesmo tamanho no lugar dela.
+            // Antes ela rolava por baixo do convite e o JS a puxava de volta a cada quadro; no celular a rolagem
+            // por toque corre fora do JavaScript, então a correção chegava um quadro atrasada e a capa tremia
+            // dentro do cartão enquanto ele crescia. Presa, a posição dela só depende do avanço do mergulho.
+            let espaco: HTMLDivElement | null = null;
+            const prenderCapa = (md: Medidas) => {
+                if (!capa || espaco) return;
+                espaco = document.createElement("div");
+                espaco.setAttribute("aria-hidden", "true");
+                espaco.style.height = `${capa.offsetHeight}px`;
+                capa.before(espaco);
+                Object.assign(capa.style, {
+                    position: "fixed",
+                    top: "0px",
+                    left: `${md.docX}px`,
+                    width: `${md.capaW}px`,
+                    margin: "0",
                 });
             };
-            lenis.on("scroll", posicionarCapa);
+            const soltarCapa = () => {
+                if (!capa || !espaco) return;
+                espaco.remove();
+                espaco = null;
+                Object.assign(capa.style, { position: "", top: "", left: "", width: "", margin: "" });
+            };
 
             const desenhar = () => {
                 const t = mergulho.t;
                 if (t <= 0 || t >= 1 || !capa) {
-                    capaAlvo = null;
+                    soltarCapa();
                     gsap.set(cartao, { x: 0, y: 0, scale: 1, autoAlpha: t >= 1 ? 0 : 1 });
                     if (capa) gsap.set(capa, { clearProps: "transform,transformOrigin" });
                     return;
                 }
                 const md = (medidas ??= medir());
+                prenderCapa(md);
                 const { vw, vh, fw, fh, w, h, cx0, cy0, moldura } = md;
                 // Zoom exponencial: a sensação de velocidade fica constante, sem arrancada no fim.
                 const s = Math.exp(Math.log(md.escalaFim) * zoom(t));
@@ -170,9 +182,15 @@ export const Abertura = ({ noivo, noiva }: { noivo: string; noiva: string }) => 
 
                 // A capa, reduzida para preencher a janela, como se a tela inteira coubesse no cartão.
                 const k = Math.min(1, Math.max(jw / vw, jh / vh));
-                capaAlvo = { ox: cx - (k * vw) / 2, oy: cy - (k * vh) / 2, k };
-                posicionarCapa();
+                gsap.set(capa, {
+                    transformOrigin: "0 0",
+                    x: cx - (k * vw) / 2 + k * md.docX - md.docX,
+                    y: cy - (k * vh) / 2,
+                    scale: k,
+                });
             };
+            // Recálculo com a capa presa mediria as cenas dela no lugar errado: solta antes, prende de novo depois.
+            ScrollTrigger.addEventListener("refreshInit", soltarCapa);
             const remedir = () => {
                 medidas = null;
                 if (mergulho.t > 0 && mergulho.t < 1) desenhar();
@@ -188,7 +206,8 @@ export const Abertura = ({ noivo, noiva }: { noivo: string; noiva: string }) => 
                 if (encerrado || (tl.scrollTrigger?.progress ?? 1) < 1) return;
                 encerrado = true;
                 tl.progress(1); // o scrub pode ter ficado um pouco atrás
-                lenis.off("scroll", posicionarCapa);
+                soltarCapa();
+                ScrollTrigger.removeEventListener("refreshInit", soltarCapa);
                 ScrollTrigger.removeEventListener("refresh", remedir);
                 const sair = () => {
                     tl.scrollTrigger?.kill(); // desfaz o pin e mantém o estado final
@@ -231,7 +250,8 @@ export const Abertura = ({ noivo, noiva }: { noivo: string; noiva: string }) => 
 
             return () => {
                 cancelarFim?.();
-                lenis.off("scroll", posicionarCapa);
+                soltarCapa();
+                ScrollTrigger.removeEventListener("refreshInit", soltarCapa);
                 ScrollTrigger.removeEventListener("refresh", remedir);
                 if (capa) gsap.set(capa, { clearProps: "transform,transformOrigin,willChange" });
                 gsap.set(flutuantes, { clearProps: "opacity,visibility" });

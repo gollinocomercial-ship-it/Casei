@@ -4,6 +4,8 @@ import type { Momento } from "../lib/api";
 import { gsap, semMovimento } from "../lib/rolagem";
 import { Ramo } from "./Icones";
 import { Revelar } from "./Revelar";
+import { AvisoRolar } from "./AvisoRolar";
+import { esconderAviso } from "../lib/avisoRolar";
 
 const Cabeca = () => (
     <Revelar className="secao-cabeca">
@@ -86,6 +88,7 @@ export const Historia = ({ momentos, ano }: { momentos: Momento[]; ano?: string 
             if (reduzido) return;
             const folhas = gsap.utils.toArray<HTMLElement>(".album-folha", secao.current);
             const luzes = folhas.map((f) => Array.from(f.querySelectorAll<HTMLElement>(".album-luz")));
+            const aviso = secao.current?.querySelector(".aviso-rolar");
             const facilita = gsap.parseEase("power2.inOut");
             const estado = { p: 0 };
             // Só escreve o que mudou: folhas paradas (já viradas ou ainda por virar) não tocam no estilo,
@@ -113,6 +116,8 @@ export const Historia = ({ momentos, ano }: { momentos: Momento[]; ano?: string 
                     }
                 });
                 if (contador.current) contador.current.textContent = `${Math.min(n, Math.floor(p + 0.5) + 1)} / ${n}`;
+                // A última folha está virando: dali em diante a página solta sozinha.
+                esconderAviso(aviso, p > n - 0.5);
             };
             aplicar();
 
@@ -160,9 +165,12 @@ export const Historia = ({ momentos, ano }: { momentos: Momento[]; ano?: string 
                     </div>
                 ))}
             </div>
-            <span ref={contador} className="album-contador" aria-hidden>
-                1 / {n}
-            </span>
+            <div className="album-rodape">
+                <span ref={contador} className="album-contador" aria-hidden>
+                    1 / {n}
+                </span>
+                <AvisoRolar texto="Role para folhear" />
+            </div>
         </section>
     );
 };

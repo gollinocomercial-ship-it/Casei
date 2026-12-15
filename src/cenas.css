@@ -167,6 +167,75 @@
     }
 }
 
+/* ============================================================ dica de rolar (cenas presas) */
+
+.aviso-rolar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+    color: var(--tinta-suave);
+    font-family: var(--manuscrita);
+    font-size: 1.2rem;
+    line-height: 1.2;
+    pointer-events: none;
+    transition:
+        opacity 0.45s var(--suave),
+        translate 0.45s var(--suave);
+}
+
+.aviso-rolar-seta {
+    width: 1px;
+    height: 1.5rem;
+    background: linear-gradient(var(--ouro), transparent);
+    transform-origin: top;
+    animation: convite-seta 1.8s var(--suave) infinite;
+}
+
+.aviso-rolar.some {
+    opacity: 0;
+    translate: 0 0.6rem;
+}
+
+/* Apagada, a seta não precisa pulsar (cada pulso é um quadro a mais). */
+.aviso-rolar.some .aviso-rolar-seta {
+    animation-play-state: paused;
+}
+
+.aviso-rolar-solto {
+    position: absolute;
+    left: 50%;
+    bottom: max(0.9rem, env(safe-area-inset-bottom));
+    margin-left: -6rem;
+    width: 12rem;
+}
+
+/* No álbum, na linha do contador: "1 / 4 · Role para folhear". */
+.album-rodape {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+}
+
+.album-rodape .aviso-rolar {
+    flex-direction: row;
+    gap: 0.5rem;
+}
+
+.album-rodape .aviso-rolar::before {
+    content: "·";
+    color: var(--tinta-fraca);
+}
+
+.album-rodape .aviso-rolar-seta {
+    height: 1.1rem;
+}
+
+.album-rodape .aviso-rolar.some {
+    translate: 0;
+}
+
 /* ============================================================ alianças 3D */
 
 .aliancas {
@@ -859,6 +928,7 @@
 @media (prefers-reduced-motion: reduce) {
     .onda-frente,
     .convite-seta,
+    .aviso-rolar-seta,
     .ceu-estrelas span {
         animation: none !important;
     }

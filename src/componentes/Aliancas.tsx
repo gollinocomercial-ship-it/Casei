@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import { gsap, quandoParado, semMovimento, semSaltar } from "../lib/rolagem";
 import type { CenaAliancas } from "./aliancasCena";
+import { AvisoRolar } from "./AvisoRolar";
+import { esconderAviso } from "../lib/avisoRolar";
 
 // Par de alianças em traço: aparece sem WebGL ou com movimento reduzido.
 const AliancasPlano = () => (
@@ -67,6 +69,7 @@ export const Aliancas = () => {
         () => {
             if (plano) return;
             const q = gsap.utils.selector(secao);
+            const aviso = q(".aviso-rolar")[0];
             const estado = { p: 0 };
             let cancelarFim: (() => void) | null = null;
 
@@ -107,6 +110,8 @@ export const Aliancas = () => {
                 .to(estado, { p: 1, duration: 1, onUpdate: () => {
                     progresso.current = estado.p;
                     cena.current?.definir(estado.p);
+                    // Com a segunda frase na tela, a cena já terminou: a dica sai antes do pin soltar.
+                    esconderAviso(aviso, estado.p > 0.82);
                 } }, 0)
                 .fromTo(q(".aliancas-frase-1"), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.12 }, 0.04)
                 .to(q(".aliancas-frase-1"), { opacity: 0, y: -24, duration: 0.1 }, 0.36)
@@ -143,6 +148,7 @@ export const Aliancas = () => {
                     …que viraram <em>um só</em>
                 </p>
             </div>
+            <AvisoRolar className="aviso-rolar-solto" />
         </section>
     );
 };

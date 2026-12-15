@@ -5,6 +5,8 @@ import { Inicio } from "./paginas/Inicio";
 
 // O painel dos noivos não entra no pacote que os convidados baixam.
 const Painel = lazy(() => import("./paginas/Painel").then((m) => ({ default: m.Painel })));
+// Página leve do QR code das mesas: só a câmera e o mural da festa.
+const Fotos = lazy(() => import("./paginas/Fotos").then((m) => ({ default: m.Fotos })));
 
 export default function App() {
     return (
@@ -17,6 +19,14 @@ export default function App() {
                         element={
                             <Suspense fallback={<div className="carregando" aria-busy="true" />}>
                                 <Painel />
+                            </Suspense>
+                        }
+                    />
+                    <Route
+                        path="/fotos"
+                        element={
+                            <Suspense fallback={<div className="carregando" aria-busy="true" />}>
+                                <Fotos />
                             </Suspense>
                         }
                     />

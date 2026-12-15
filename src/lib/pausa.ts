@@ -5,7 +5,7 @@
 // os cartões 3D, os quadros do mural, as folhas do álbum e o convite continuavam virando camadas mesmo longe.
 // A altura de quem dorme fica travada na medida real: a página não muda de tamanho, as âncoras e o
 // ScrollTrigger continuam certos.
-const SECOES = ".convite, .capa, .letreiro, .aliancas, .secao-historia, .onda, .banda, .secao-mural";
+const SECOES = ".convite, .capa, .letreiro, .aliancas, .secao-historia, .onda, .banda, .secao-mural, .secao-fotos";
 // As cenas presas (convite, alianças, álbum) só pausam, não dormem: a contenção mexia no pin-spacer delas.
 const PRESAS = ".convite, .aliancas, .secao-historia";
 // No toque, ninguém dorme: dormir e acordar acima da tela muda a altura da página por alguns pixels, e o Safari

@@ -1,0 +1,418 @@
+/* ------------------------------------------------------------ mural de fotos da festa */
+
+.secao-fotos {
+    position: relative;
+}
+
+.secao-fotos::before {
+    content: "";
+    position: absolute;
+    inset: 0 -50vw;
+    z-index: -1;
+    background: var(--papel-fundo);
+}
+
+/* Ponto vermelho pulsando: "ao vivo". */
+.festa-ao-vivo::before {
+    content: "";
+    display: inline-block;
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-right: 0.5rem;
+    border-radius: 50%;
+    background: #c4553f;
+    vertical-align: 0.1em;
+    animation: festa-pulso 1.8s ease-in-out infinite;
+}
+
+@keyframes festa-pulso {
+    50% {
+        opacity: 0.35;
+        transform: scale(0.75);
+    }
+}
+
+.festa-camera {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.9rem;
+    margin: 0 auto 3rem;
+}
+
+.festa-botao {
+    min-height: 3.75rem;
+    padding-left: 1.9rem;
+    font-size: 1.05rem;
+}
+
+/* Polaroides em grade: a mais nova sempre na primeira fileira, da esquerda para a direita. */
+.festa-grade {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: 1.5rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.festa-foto {
+    rotate: var(--rot);
+    transition: rotate 0.5s var(--mola);
+}
+
+.festa-foto:hover {
+    rotate: 0deg;
+}
+
+.festa-foto button {
+    display: block;
+    width: 100%;
+    padding: 0.55rem 0.55rem 0;
+    background: var(--papel-claro);
+    border-radius: 0.3rem;
+    box-shadow:
+        0 1px 2px rgba(64, 44, 20, 0.08),
+        0 14px 30px -16px rgba(64, 44, 20, 0.35);
+    text-align: left;
+    cursor: zoom-in;
+    transition:
+        transform 0.5s var(--mola),
+        box-shadow 0.5s var(--mola);
+}
+
+.festa-foto button:hover {
+    transform: translateY(-3px);
+    box-shadow:
+        0 1px 2px rgba(64, 44, 20, 0.08),
+        0 22px 40px -18px rgba(64, 44, 20, 0.4);
+}
+
+.festa-foto img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: 0.15rem;
+    background: linear-gradient(160deg, #efe5d4, #e4d6bf);
+}
+
+.festa-legenda {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.7rem 0.2rem 0.8rem;
+    font-family: var(--serifa);
+    font-style: italic;
+    font-size: 0.95rem;
+    color: var(--tinta);
+}
+
+.festa-legenda span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.festa-legenda time {
+    flex: none;
+    font-family: var(--texto);
+    font-style: normal;
+    font-size: 0.72rem;
+    color: var(--tinta-fraca);
+}
+
+/* Foto nova cai na mesa. */
+.festa-foto-chegou {
+    animation: festa-chega 0.9s var(--mola) both;
+}
+
+@keyframes festa-chega {
+    from {
+        opacity: 0;
+        transform: translateY(-1.5rem) scale(1.08);
+        rotate: calc(var(--rot) * -3);
+    }
+}
+
+/* ------------------------------------------------------------ envio */
+
+.festa-modal .modal {
+    animation: festa-modal-entra 0.6s var(--mola) both;
+}
+
+@keyframes festa-modal-entra {
+    from {
+        opacity: 0;
+        transform: translateY(1.5rem) scale(0.98);
+    }
+}
+
+.festa-modal .sobrancelha {
+    align-self: flex-start;
+}
+
+.festa-previa {
+    display: grid;
+    place-items: center;
+    min-height: 10rem;
+    max-height: 46dvh;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: var(--papel);
+    box-shadow: inset 0 0 0 1px var(--linha);
+}
+
+.festa-previa img {
+    display: block;
+    max-width: 100%;
+    max-height: 46dvh;
+    object-fit: contain;
+}
+
+.festa-previa-carregando {
+    color: var(--tinta-suave);
+    font-family: var(--serifa);
+    font-style: italic;
+}
+
+.festa-erro {
+    margin: 0;
+    color: var(--erro);
+    font-size: 0.88rem;
+}
+
+.festa-outra {
+    align-self: center;
+}
+
+/* ------------------------------------------------------------ foto ampliada */
+
+.festa-ampliada {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    display: grid;
+    place-items: center;
+    padding: 1.25rem;
+    background: rgba(30, 26, 20, 0.82);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    animation: festa-esmaece 0.35s ease-out both;
+}
+
+@keyframes festa-esmaece {
+    from {
+        opacity: 0;
+    }
+}
+
+.festa-ampliada figure {
+    position: relative;
+    margin: 0;
+    padding: 0.7rem 0.7rem 0;
+    background: var(--papel-claro);
+    border-radius: 0.35rem;
+    box-shadow: 0 50px 100px -30px rgba(0, 0, 0, 0.6);
+    animation: festa-modal-entra 0.55s var(--mola) both;
+}
+
+.festa-ampliada img {
+    display: block;
+    /* Sobra espaço para a moldura e para o X, que fica meio para fora. */
+    max-width: min(calc(100vw - 4.5rem), 64rem);
+    max-height: calc(100dvh - 9rem);
+    width: auto;
+    height: auto;
+    background-size: cover;
+    background-position: center;
+}
+
+.festa-ampliada figcaption {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.8rem 0.2rem 0.9rem;
+    font-family: var(--serifa);
+    font-style: italic;
+    font-size: 1.05rem;
+}
+
+.festa-ampliada figcaption time {
+    font-family: var(--texto);
+    font-style: normal;
+    font-size: 0.78rem;
+    color: var(--tinta-fraca);
+}
+
+.festa-ampliada-fechar {
+    position: absolute;
+    top: -1rem;
+    right: -1rem;
+    background: var(--papel-claro);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+
+.festa-ampliada-seta {
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: rgba(255, 253, 248, 0.14);
+    color: var(--papel-claro);
+    font-size: 2rem;
+    line-height: 1;
+    transition: background 0.3s var(--mola);
+}
+
+.festa-ampliada-seta:hover {
+    background: rgba(255, 253, 248, 0.26);
+}
+
+.festa-ampliada-seta.anterior {
+    left: 1rem;
+}
+
+.festa-ampliada-seta.proxima {
+    right: 1rem;
+}
+
+/* No toque, as setas somem: arrasta para o lado. */
+@media (pointer: coarse) {
+    .festa-ampliada-seta {
+        display: none;
+    }
+}
+
+@media (max-width: 48rem) {
+    .festa-grade {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem 0.8rem;
+    }
+
+    .festa-foto button {
+        padding: 0.35rem 0.35rem 0;
+    }
+
+    .festa-legenda {
+        padding: 0.5rem 0.1rem 0.55rem;
+        font-size: 0.82rem;
+    }
+}
+
+/* ------------------------------------------------------------ página /fotos (QR das mesas) */
+
+.pagina-fotos {
+    min-height: 100dvh;
+    background: var(--papel-fundo);
+}
+
+.pagina-fotos-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.25rem 1.5rem;
+}
+
+.pagina-fotos-nomes {
+    font-family: var(--serifa);
+    font-size: 1.3rem;
+    color: var(--tinta);
+    text-decoration: none;
+}
+
+.pagina-fotos-nomes i {
+    color: var(--ouro);
+}
+
+.pagina-fotos .secao {
+    padding-top: 2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .festa-ao-vivo::before,
+    .festa-foto-chegou,
+    .festa-modal .modal,
+    .festa-ampliada,
+    .festa-ampliada figure {
+        animation: none;
+    }
+}
+
+/* ------------------------------------------------------------ painel */
+
+.festa-qr {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.festa-qr img {
+    border-radius: 0.75rem;
+    box-shadow: inset 0 0 0 1px var(--linha);
+}
+
+.festa-qr > div {
+    display: flex;
+    flex: 1 1 14rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.festa-qr strong {
+    word-break: break-all;
+}
+
+.festa-painel-grade {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.festa-painel-grade li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    transition: opacity 0.3s var(--mola);
+}
+
+.festa-painel-grade li.removendo {
+    opacity: 0.4;
+}
+
+.festa-painel-grade a {
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    background: linear-gradient(160deg, #efe5d4, #e4d6bf);
+}
+
+.festa-painel-grade img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.festa-painel-info {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.85rem;
+}
+
+.festa-painel-info small {
+    color: var(--tinta-fraca);
+    font-size: 0.75rem;
+}
+
+.festa-painel-grade .link-sutil {
+    align-self: flex-start;
+}

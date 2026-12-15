@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
-import { supabase, type Config, type Evento, type FotoEnsaio, type Item, type Momento, type Pergunta } from "../lib/api";
-import { dataHora, reais } from "../lib/formato";
+import { removerFotoFesta, supabase, urlFotoFesta, type Config, type Evento, type FotoEnsaio, type FotoFesta, type Item, type Momento, type Pergunta } from "../lib/api";
+import { dataHora, dataLonga, reais } from "../lib/formato";
 import { Cartao, Check, Fechar, Mais, Presente } from "../componentes/Icones";
 import { CartaoTarefa } from "../componentes/CartaoTarefa";
+import "../componentes/FotosFesta.css";
 
 type Pedido = {
     id: string;
@@ -25,7 +26,7 @@ type Pedido = {
     pedido_itens: { nome_item: string; quantidade: number; valor_unit_centavos: number }[];
 };
 
-type Aba = "pedidos" | "presentes" | "quiz" | "config";
+type Aba = "pedidos" | "presentes" | "fotos" | "quiz" | "config";
 
 export const Painel = () => {
     const [sessao, setSessao] = useState<Session | null | undefined>(undefined);
@@ -156,6 +157,7 @@ const Area = () => {
                     [
                         ["pedidos", "Pedidos"],
                         ["presentes", "Presentes"],
+                        ["fotos", "Fotos da festa"],
                         ["quiz", "Quiz"],
                         ["config", "Configurações"],
                     ] as const
@@ -169,6 +171,7 @@ const Area = () => {
 
             {aba === "pedidos" && <Pedidos aoContar={setPendentes} />}
             {aba === "presentes" && <Presentes />}
+            {aba === "fotos" && <FotosPainel />}
             {aba === "quiz" && <QuizPainel />}
             {aba === "config" && <Configuracoes />}
         </div>
@@ -784,6 +787,132 @@ const QuizPainel = () => {
                     ))}
                 </div>
                 <p className="painel-dica">Ocultar tira o nome do ranking público, sem apagar a resposta.</p>
+            </fieldset>
+        </div>
+    );
+};
+
+// ------------------------------------------------------------ fotos da festa
+
+const FotosPainel = () => {
+    const [fotos, setFotos] = useState<FotoFesta[]>([]);
+    const [config, setConfig] = useState<Pick<Config, "data_casamento" | "fotos_festa_liberada"> | null>(null);
+    const [aberta, setAberta] = useState(false);
+    const [qr, setQr] = useState("");
+    const [removendo, setRemovendo] = useState<string | null>(null);
+    const [aviso, setAviso] = useState("");
+    const link = `${window.location.origin}/fotos`;
+
+    const carregar = useCallback(async () => {
+        const [f, c, a] = await Promise.all([
+            supabase!.from("fotos_festa").select("*").order("criado_em", { ascending: false }),
+            supabase!.from("config").select("data_casamento, fotos_festa_liberada").single(),
+            supabase!.rpc("festa_aberta"),
+        ]);
+        setFotos((f.data as FotoFesta[]) ?? []);
+        if (c.data) setConfig(c.data as Pick<Config, "data_casamento" | "fotos_festa_liberada">);
+        setAberta(!!a.data);
+    }, []);
+
+    useEffect(() => {
+        carregar();
+        const canal = supabase!
+            .channel("fotos_festa")
+            .on("postgres_changes", { event: "*", schema: "public", table: "fotos_festa" }, () => carregar())
+            .subscribe();
+        return () => {
+            supabase!.removeChannel(canal);
+        };
+    }, [carregar]);
+
+    useEffect(() => {
+        import("qrcode").then(({ default: QRCode }) =>
+            QRCode.toDataURL(link, { margin: 2, width: 900, color: { dark: "#2b2420", light: "#fffdf8" } }).then(setQr),
+        );
+    }, [link]);
+
+    const liberar = async (valor: boolean) => {
+        const { error } = await supabase!.from("config").update({ fotos_festa_liberada: valor }).eq("id", 1);
+        if (error) return setAviso(error.message);
+        await carregar();
+    };
+
+    const remover = async (f: FotoFesta) => {
+        if (!confirm(`Remover a foto de ${f.autor ?? "convidado"} do mural? Ela é apagada de vez.`)) return;
+        setRemovendo(f.id);
+        try {
+            await removerFotoFesta(f);
+            setFotos((lista) => lista.filter((x) => x.id !== f.id));
+        } catch (e) {
+            setAviso((e as Error).message);
+        }
+        setRemovendo(null);
+    };
+
+    if (!config) return <div className="carregando" aria-busy="true" />;
+
+    return (
+        <div className="config">
+            <fieldset>
+                <legend>Câmera dos convidados</legend>
+                <p className="painel-dica">
+                    {aberta ? "Aberta agora: quem entrar no site pode mandar fotos." : "Fechada agora."}{" "}
+                    {config.data_casamento
+                        ? `Abre sozinha à meia-noite de ${dataLonga(config.data_casamento)} e fecha ao meio-dia do dia seguinte (horário de Brasília).`
+                        : "Preencha a data do casamento nas configurações para a câmera abrir sozinha no dia."}{" "}
+                    As fotos entram no mural na hora, sem aprovação. Aqui você remove as que não quiser.
+                </p>
+                <label className="alternador">
+                    <input type="checkbox" checked={config.fotos_festa_liberada} onChange={(e) => liberar(e.target.checked)} />
+                    <span className="alternador-trilho" aria-hidden />
+                    <span>Abrir a câmera agora, fora do dia (para testar)</span>
+                </label>
+                {config.fotos_festa_liberada && (
+                    <p className="painel-dica">Lembre de desligar depois do teste e de apagar as fotos de teste aqui embaixo.</p>
+                )}
+            </fieldset>
+
+            <fieldset>
+                <legend>QR code para as mesas</legend>
+                <div className="festa-qr">
+                    {qr && <img src={qr} alt={`QR code para ${link}`} width={160} height={160} />}
+                    <div>
+                        <p className="painel-dica">
+                            Leva direto para a câmera e o mural, sem passar pela lista de presentes: <strong>{link}</strong>
+                        </p>
+                        {qr && (
+                            <a className="botao-secundario pequeno" href={qr} download="qr-fotos-da-festa.png">
+                                Baixar QR code
+                            </a>
+                        )}
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Fotos no mural ({fotos.length})</legend>
+                {aviso && (
+                    <p className="painel-dica" role="alert">
+                        {aviso}
+                    </p>
+                )}
+                {fotos.length === 0 && <p className="painel-dica">Nenhuma foto ainda.</p>}
+                <ul className="festa-painel-grade">
+                    {fotos.map((f) => (
+                        <li key={f.id} className={removendo === f.id ? "removendo" : ""}>
+                            <a href={urlFotoFesta(f.caminho)} target="_blank" rel="noreferrer">
+                                <img src={urlFotoFesta(f.caminho, true)} alt={`Foto de ${f.autor ?? "convidado"}`} loading="lazy" />
+                            </a>
+                            <span className="festa-painel-info">
+                                <span>{f.autor ?? "Convidado"}</span>
+                                <small>{dataHora(f.criado_em)}</small>
+                            </span>
+                            <button type="button" className="link-sutil pequeno perigo" onClick={() => remover(f)} disabled={removendo === f.id}>
+                                {removendo === f.id ? "Removendo…" : "Remover"}
+                            </button>
+                        </li>
+                    ))}
+                </ul>
             </fieldset>
         </div>
     );

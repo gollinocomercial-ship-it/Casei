@@ -104,7 +104,9 @@ export const Historia = ({ momentos, ano }: { momentos: Momento[]; ano?: string 
                     const t = gsap.utils.clamp(0, 1, p - k);
                     const e = facilita(t);
                     const feito = escritas[k];
-                    const giro = celular.matches ? `rotateX(${(180 * e).toFixed(2)}deg)` : `rotateY(${(-180 * e).toFixed(2)}deg)`;
+                    // No celular a folha tomba para trás, por cima da espiral: encolhe em vez de crescer, então não
+                    // vaza da capa nem borra o texto. Para de pé (90°), onde some, e usa a rolagem inteira até lá.
+                    const giro = celular.matches ? `rotateX(${(-90 * e).toFixed(2)}deg)` : `rotateY(${(-180 * e).toFixed(2)}deg)`;
                     if (giro !== feito.giro) folha.style.transform = feito.giro = giro;
                     // Virando, fica por cima de tudo; depois, as viradas se empilham na ordem.
                     const z = String(t > 0 && t < 1 ? 3 * n : t >= 1 ? k + 1 : 2 * n - k);

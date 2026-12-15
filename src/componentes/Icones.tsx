@@ -89,6 +89,12 @@ export const Pino = ({ tamanho }: P) => (
 );
 
 // Raminho de folhas para ornamentar títulos.
+export const Camera = ({ tamanho }: P) => (
+    <svg {...base(tamanho)}>
+        <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.4-2h5.8l1.4 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-9Z" />
+        <circle cx="12" cy="13" r="3.5" />
+    </svg>
+);
 export const Ramo = ({ className = "" }: { className?: string }) => (
     <svg className={className} viewBox="0 0 120 24" fill="none" stroke="currentColor" strokeWidth="0.9" aria-hidden>
         <path d="M2 12h116" strokeLinecap="round" />

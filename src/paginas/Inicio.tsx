@@ -38,11 +38,14 @@ import { Duvidas } from "../componentes/Duvidas";
 import { GrandeDia } from "../componentes/GrandeDia";
 import { Quiz } from "../componentes/Quiz";
 import { Aliancas } from "../componentes/Aliancas";
+import { FotosFesta, useMuralFesta } from "../componentes/FotosFesta";
 import { useProfundidade } from "../lib/profundidade";
 import { pausarForaDaTela } from "../lib/pausa";
 
 // Recados confirmados aparecem sem recarregar: o mural consulta de tempos em tempos.
 const INTERVALO_MURAL = modoDemo ? 12000 : 30000;
+// No dia da festa as fotos chegam rápido: consulta mais vezes.
+const INTERVALO_FOTOS = 15000;
 
 // Brilhos dourados espalhados pela capa: posição, tamanho e atraso fixos para não mudar a cada render.
 const brilhos = [
@@ -81,6 +84,7 @@ export const Inicio = () => {
     // logo depois (mais um "pisca"). Rede lenta não segura a página: no máximo 1,5 s de espera.
     const [fontes, setFontes] = useState(() => !document.fonts || FACES_CONVITE.every((f) => document.fonts.check(f)));
     const carrinho = useCarrinho();
+    const festa = useMuralFesta(INTERVALO_FOTOS);
     const { sincronizar } = carrinho;
     useProfundidade(fontes ? config : null);
 
@@ -137,7 +141,10 @@ export const Inicio = () => {
 
     // As seções só existem depois que os dados chegam.
     const temMural = mural.length > 0;
-    useEffect(() => (config && fontes ? pausarForaDaTela() : undefined), [config, fontes, temMural]);
+    // Antes do dia a seção não existe; depois da festa ela fica, com as fotos.
+    const temFotos = !!festa.mural && (festa.mural.aberta || festa.mural.fotos.length > 0);
+    const festaAberta = !!festa.mural?.aberta;
+    useEffect(() => (config && fontes ? pausarForaDaTela() : undefined), [config, fontes, temMural, temFotos]);
 
     const visiveis = useMemo(() => {
         const { min, max } = faixas[faixa];
@@ -196,7 +203,13 @@ export const Inicio = () => {
                 <a href="#presentes" className="ilha-link">
                     Presentes
                 </a>
-                <a href="#mural" className="ilha-link">
+                {temFotos && (
+                    <a href="#fotos" className={`ilha-link ${festaAberta ? "" : "ilha-link-extra"}`}>
+                        Fotos
+                    </a>
+                )}
+                {/* Na festa, "Fotos" ganha o lugar no celular. */}
+                <a href="#mural" className={`ilha-link ${festaAberta ? "ilha-link-extra" : ""}`}>
                     Mural
                 </a>
                 <button className="ilha-carrinho" onClick={carrinho.abrir} aria-label={`Carrinho, ${carrinho.quantidadeTotal} itens`}>
@@ -357,6 +370,12 @@ export const Inicio = () => {
                     </>
                 ) : (
                     <Onda de="var(--salvia-banda)" para="var(--papel-fundo)" />
+                )}
+
+                {temFotos && festa.mural && (
+                    <section id="fotos" className="secao secao-fotos">
+                        <FotosFesta mural={festa.mural} novas={festa.novas} acrescentar={festa.acrescentar} />
+                    </section>
                 )}
 
                 <section id="mural" className="secao secao-mural">

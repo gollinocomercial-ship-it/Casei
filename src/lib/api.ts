@@ -46,6 +46,8 @@ export type Config = {
     traje: string;
     traje_cores: string[];
     faq: Pergunta[];
+    // Abre a câmera do mural da festa fora do dia, para testar.
+    fotos_festa_liberada: boolean;
 };
 
 export type FotoEnsaio = { imagem_url: string; titulo: string };
@@ -113,6 +115,7 @@ const demoConfig: Config = {
         { pergunta: "Tem estacionamento?", resposta: "Sim, com manobrista no local da recepção, sem custo para os convidados." },
         { pergunta: "Até quando dá para escolher um presente?", resposta: "A lista fica aberta até o dia do casamento." },
     ],
+    fotos_festa_liberada: true,
 };
 
 const demoItens: Item[] = [
@@ -331,4 +334,73 @@ export const buscarRankingQuiz = async (): Promise<PosicaoQuiz[]> => {
     const { data, error } = await supabase.rpc("ranking_quiz");
     falha(error);
     return data as PosicaoQuiz[];
+};
+
+// ------------------------------------------------------------ fotos da festa
+
+export type FotoFesta = { id: string; caminho: string; autor: string | null; criado_em: string };
+export type MuralFesta = { aberta: boolean; fotos: FotoFesta[] };
+
+// Na demonstração a câmera está sempre aberta e as fotos enviadas ficam só nesta aba.
+const demoFotos: FotoFesta[] = [
+    ["ensaio-1", "Tia Lúcia"],
+    ["ensaio-3", null],
+    ["historia-2", "Rafa"],
+    ["ensaio-2", "Vó Cida"],
+    ["historia-4", "Bruno"],
+    ["ensaio-4", "Ju e Marcos"],
+].map(([nome, autor], i) => ({
+    id: `demo-${i}`,
+    caminho: `/fotos/${nome}.svg`,
+    autor,
+    criado_em: new Date(Date.now() - (i + 1) * 7 * 60000).toISOString(),
+}));
+const demoUrls = new Map<string, { foto: string; miniatura: string }>();
+
+const BUCKET_FESTA = "festa";
+const miniaturaDe = (caminho: string) => caminho.replace(/\.jpg$/, "-p.jpg");
+
+// Endereço público da foto (ou da miniatura, mais leve para a grade).
+export const urlFotoFesta = (caminho: string, miniatura = false) => {
+    if (!supabase) {
+        const local = demoUrls.get(caminho);
+        return local ? (miniatura ? local.miniatura : local.foto) : caminho;
+    }
+    return supabase.storage.from(BUCKET_FESTA).getPublicUrl(miniatura ? miniaturaDe(caminho) : caminho).data.publicUrl;
+};
+
+export const buscarMuralFesta = async (): Promise<MuralFesta> => {
+    if (!supabase) return { aberta: true, fotos: [...demoFotos] };
+    const { data, error } = await supabase.rpc("mural_festa");
+    falha(error);
+    return data as MuralFesta;
+};
+
+// Sobe a foto e a miniatura (já reduzidas no navegador) e põe a foto no mural.
+export const enviarFotoFesta = async (foto: Blob, miniatura: Blob, autor: string): Promise<FotoFesta> => {
+    const caminho = `${crypto.randomUUID()}.jpg`;
+    if (!supabase) {
+        await new Promise((r) => setTimeout(r, 900));
+        demoUrls.set(caminho, { foto: URL.createObjectURL(foto), miniatura: URL.createObjectURL(miniatura) });
+        const nova = { id: caminho, caminho, autor: autor.trim() || null, criado_em: new Date().toISOString() };
+        demoFotos.unshift(nova);
+        return nova;
+    }
+    const bucket = supabase.storage.from(BUCKET_FESTA);
+    const opcoes = { contentType: "image/jpeg", cacheControl: "31536000", upsert: false };
+    const [a, b] = await Promise.all([bucket.upload(caminho, foto, opcoes), bucket.upload(miniaturaDe(caminho), miniatura, opcoes)]);
+    if (a.error || b.error) {
+        // Recusado pela política do bucket: quase sempre é a festa que fechou.
+        throw new Error("Não deu para enviar a foto agora. Confira a internet e tente de novo.");
+    }
+    const { data, error } = await supabase.rpc("registrar_foto_festa", { p_caminho: caminho, p_autor: autor });
+    falha(error);
+    return data as FotoFesta;
+};
+
+// Painel: tira a foto do mural e apaga os dois arquivos.
+export const removerFotoFesta = async (foto: FotoFesta) => {
+    const { error } = await supabase!.from("fotos_festa").delete().eq("id", foto.id);
+    falha(error);
+    await supabase!.storage.from(BUCKET_FESTA).remove([foto.caminho, miniaturaDe(foto.caminho)]);
 };

@@ -543,7 +543,9 @@
 @media (max-width: 48rem) {
     .album {
         --pag-l: min(22rem, 84vw);
-        --pag-a: min(32rem, 60svh);
+        /* Altura do que sobra da tela (menu, título, rodapé ≈ 20rem): em celular baixo o título ia parar
+           debaixo do menu. */
+        --pag-a: clamp(17rem, 100svh - 20rem, 32rem);
         width: var(--pag-l);
         margin-top: 0.8rem;
         perspective: 1800px;

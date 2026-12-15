@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
     buscarConfig,
+    buscarEstadoPresenca,
     buscarItens,
     buscarMural,
     buscarProgressoContribuicoes,
@@ -9,6 +10,7 @@ import {
     buscarQuiz,
     modoDemo,
     type Config,
+    type EstadoPresenca,
     type Item,
     type PerguntaQuiz,
     type ProgressoContribuicao,
@@ -19,9 +21,9 @@ import { useCarrinho } from "../lib/carrinho";
 import { dataLonga } from "../lib/formato";
 import { CartaoPresente } from "../componentes/CartaoPresente";
 import { Carrinho } from "../componentes/Carrinho";
-import { Checkout } from "../componentes/Checkout";
 import { Contagem } from "../componentes/Contagem";
-import { Ramo, Sacola, Seta } from "../componentes/Icones";
+import { Lua, Ramo, Sacola, Seta, Sol } from "../componentes/Icones";
+import { alternarTema } from "../lib/tema";
 import { Revelar } from "../componentes/Revelar";
 import { Abertura } from "../componentes/Abertura";
 import { BoloCapa } from "../componentes/BoloCapa";
@@ -39,8 +41,12 @@ import { GrandeDia } from "../componentes/GrandeDia";
 import { Quiz } from "../componentes/Quiz";
 import { Aliancas } from "../componentes/Aliancas";
 import { FotosFesta, useMuralFesta } from "../componentes/FotosFesta";
+import { Presenca } from "../componentes/Presenca";
 import { useProfundidade } from "../lib/profundidade";
 import { pausarForaDaTela } from "../lib/pausa";
+
+// O pagamento (Pix, cartão, PagBank) só baixa quando a pessoa abre o carrinho: fica fora do pacote inicial.
+const Checkout = lazy(() => import("../componentes/Checkout").then((m) => ({ default: m.Checkout })));
 
 // Recados confirmados aparecem sem recarregar: o mural consulta de tempos em tempos.
 const INTERVALO_MURAL = modoDemo ? 12000 : 30000;
@@ -76,14 +82,18 @@ export const Inicio = () => {
     const [viagem, setViagem] = useState<ProgressoViagem | null>(null);
     const [contribuicoes, setContribuicoes] = useState<ProgressoContribuicao[]>([]);
     const [quiz, setQuiz] = useState<PerguntaQuiz[]>([]);
+    const [presenca, setPresenca] = useState<EstadoPresenca | null>(null);
     const conhecidos = useRef<Set<string> | null>(null);
     const [erro, setErro] = useState("");
     const [faixa, setFaixa] = useState(0);
     const [checkout, setCheckout] = useState(false);
+    // Monta o checkout (e baixa o código dele) na primeira vez que o carrinho abre, antes de "Presentear".
+    const [montarCheckout, setMontarCheckout] = useState(false);
     // O convite só aparece com as fontes prontas: antes, o cartão nascia na fonte reserva e trocava para a Fraunces
     // logo depois (mais um "pisca"). Rede lenta não segura a página: no máximo 1,5 s de espera.
     const [fontes, setFontes] = useState(() => !document.fonts || FACES_CONVITE.every((f) => document.fonts.check(f)));
     const carrinho = useCarrinho();
+    if ((carrinho.aberto || checkout) && !montarCheckout) setMontarCheckout(true);
     const festa = useMuralFesta(INTERVALO_FOTOS);
     const { sincronizar } = carrinho;
     useProfundidade(fontes ? config : null);
@@ -102,8 +112,10 @@ export const Inicio = () => {
     }, [fontes]);
 
     useEffect(() => {
-        Promise.all([buscarConfig(), buscarItens(), buscarMural()])
-            .then(([c, i, m]) => {
+        // A seção de presença entra junto com o resto: chegar depois empurraria a página.
+        Promise.all([buscarConfig(), buscarItens(), buscarMural(), buscarEstadoPresenca().catch(() => null)])
+            .then(([c, i, m, p]) => {
+                setPresenca(p);
                 setConfig(c);
                 setItens(i);
                 setMural(m);
@@ -171,6 +183,7 @@ export const Inicio = () => {
     const temDia = config.eventos.length > 0 || !!config.traje || config.traje_cores.length > 0;
     const temQuiz = quiz.length > 0;
     const temDuvidas = config.faq.length > 0;
+    const temPresenca = !!presenca?.ativa;
     // Fundo de quem vem antes do agradecimento: a última onda parte dele.
     const fundoFinal = temDuvidas ? "var(--papel)" : temQuiz ? "var(--salvia-banda)" : "var(--papel-fundo)";
 
@@ -200,6 +213,11 @@ export const Inicio = () => {
                         O dia
                     </a>
                 )}
+                {temPresenca && (
+                    <a href="#presenca" className="ilha-link ilha-link-extra">
+                        Presença
+                    </a>
+                )}
                 <a href="#presentes" className="ilha-link">
                     Presentes
                 </a>
@@ -212,6 +230,10 @@ export const Inicio = () => {
                 <a href="#mural" className={`ilha-link ${festaAberta ? "ilha-link-extra" : ""}`}>
                     Mural
                 </a>
+                <button className="ilha-tema" onClick={alternarTema} aria-label="Alternar tema claro e escuro">
+                    <Lua tamanho={17} className="lua" />
+                    <Sol tamanho={17} className="sol" />
+                </button>
                 <button className="ilha-carrinho" onClick={carrinho.abrir} aria-label={`Carrinho, ${carrinho.quantidadeTotal} itens`}>
                     <Sacola tamanho={17} />
                     {carrinho.quantidadeTotal > 0 && <span className="ilha-contador">{carrinho.quantidadeTotal}</span>}
@@ -245,13 +267,18 @@ export const Inicio = () => {
                     <Revelar atraso={240}>
                         <p className="capa-frase">{config.frase_capa}</p>
                     </Revelar>
-                    <Revelar atraso={360}>
+                    <Revelar atraso={360} className="capa-acoes">
                         <a href="#presentes" className="botao-principal">
                             <span>Escolher um presente</span>
                             <span className="botao-principal-icone">
                                 <Seta tamanho={16} />
                             </span>
                         </a>
+                        {temPresenca && presenca.aberta && (
+                            <a href="#presenca" className="botao-secundario">
+                                Confirmar presença
+                            </a>
+                        )}
                     </Revelar>
                 </div>
 
@@ -296,16 +323,19 @@ export const Inicio = () => {
                         <div className="banda banda-escura banda-noite">
                             <Ensaio fotos={config.ensaio} noivo={config.noivo} noiva={config.noiva} data={config.data_casamento} />
                         </div>
-                        <Onda de="var(--noite)" para={temDia ? "var(--papel)" : "var(--salvia-banda)"} virada />
+                        <Onda de="var(--noite)" para={temDia || temPresenca ? "var(--papel)" : "var(--salvia-banda)"} virada />
                     </>
                 ) : (
-                    !temDia && <Onda de="var(--papel)" para="var(--salvia-banda)" />
+                    !temDia && !temPresenca && <Onda de="var(--papel)" para="var(--salvia-banda)" />
                 )}
 
-                {temDia && (
+                {(temDia || temPresenca) && (
                     <>
                         <div className="banda banda-papel">
-                            <GrandeDia config={config} />
+                            {temDia && <GrandeDia config={config} />}
+                            {temPresenca && (
+                                <Presenca aberta={presenca.aberta} prazo={config.presenca_ate} mesas={presenca.mesas} whatsapp={config.whatsapp} />
+                            )}
                         </div>
                         <Onda de="var(--papel)" para="var(--salvia-banda)" />
                     </>
@@ -432,7 +462,11 @@ export const Inicio = () => {
                     setCheckout(true);
                 }}
             />
-            <Checkout config={config} aberto={checkout} fechar={() => setCheckout(false)} />
+            {montarCheckout && (
+                <Suspense fallback={null}>
+                    <Checkout config={config} aberto={checkout} fechar={() => setCheckout(false)} />
+                </Suspense>
+            )}
             <Musica url={config.musica_url} demo={modoDemo} />
             <div className={`aviso-mural ${aviso ? "visivel" : ""}`} role="status" aria-live="polite">
                 {aviso && (

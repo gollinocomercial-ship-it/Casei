@@ -1,17 +1,21 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { buscarConfig, type Config } from "../lib/api";
+import { buscarConfig, buscarEstadoPresenca, type Config } from "../lib/api";
 import { dataLonga } from "../lib/formato";
 import { FotosFesta, useMuralFesta } from "../componentes/FotosFesta";
 import { Ramo } from "../componentes/Icones";
+import { OndeSento } from "../componentes/Presenca";
 
 // Para onde o QR code das mesas aponta: abre direto na câmera e no mural, sem a abertura nem as cenas 3D.
 export const Fotos = () => {
     const [config, setConfig] = useState<Config | null>(null);
     const festa = useMuralFesta(10000);
+    // Quem chega pelo QR da mesa também pode procurar onde senta.
+    const [mesas, setMesas] = useState(false);
 
     useEffect(() => {
         buscarConfig().then(setConfig, () => undefined);
+        buscarEstadoPresenca().then((p) => setMesas(p.ativa && p.mesas), () => undefined);
     }, []);
 
     const primeiro = (n: string) => n.split(" ")[0];
@@ -33,6 +37,12 @@ export const Fotos = () => {
                     Ver o site
                 </Link>
             </header>
+
+            {mesas && (
+                <div className="pagina-fotos-mesa">
+                    <OndeSento />
+                </div>
+            )}
 
             <main className="secao secao-fotos">
                 {!mural ? (

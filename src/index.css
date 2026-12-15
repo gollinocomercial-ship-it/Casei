@@ -5,7 +5,7 @@
     --papel-fundo: #f1e9dc;
     --tinta: #2b2420;
     --tinta-suave: #6e625a;
-    --tinta-fraca: #9d9189;
+    --tinta-fraca: #786c64; /* 4,6:1 no papel (AA); era #9d9189, 3:1 */
     --salvia: #8a9a7b;
     --salvia-escura: #56664c;
     --ouro: #b08d57;
@@ -209,6 +209,8 @@ img {
 }
 
 .botao-secundario {
+    color: inherit;
+    text-decoration: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -325,6 +327,7 @@ img {
 
 .ilha-link {
     padding: 0.55rem 0.95rem;
+    white-space: nowrap;
     border-radius: 999px;
     color: var(--tinta-suave);
     font-size: 0.86rem;
@@ -423,6 +426,13 @@ img {
     flex-direction: column;
     align-items: flex-start;
     gap: 2rem;
+}
+
+.capa-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
 }
 
 .capa-nomes {
@@ -2223,4 +2233,112 @@ img {
 .link-sutil.desabilitado {
     opacity: 0.4;
     pointer-events: none;
+}
+
+/* ------------------------------------------------------------ painel: convidados */
+
+.resumo-quatro {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+.convidados-barra {
+    flex-wrap: wrap;
+    margin-bottom: 0;
+}
+
+.convidados-barra .filtros {
+    margin-bottom: 0;
+}
+
+.convidados-restricoes {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.92rem;
+}
+
+.convidados-restricoes li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.55rem 0;
+    box-shadow: inset 0 -1px 0 var(--linha);
+}
+
+.convidados-restricoes li span:last-child {
+    color: var(--tinta-suave);
+    text-align: right;
+}
+
+.convite-mesa {
+    color: var(--tinta-suave);
+    font-size: 0.88rem;
+    white-space: nowrap;
+}
+
+.convite-pessoas {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin: 0.85rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.92rem;
+}
+
+.convite-pessoas li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.6rem;
+}
+
+.convite-pessoas small {
+    color: var(--tinta-fraca);
+}
+
+.convite-status {
+    min-width: 6.4rem;
+    padding: 0.12rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.convite-status.sem {
+    background: var(--papel-fundo);
+    color: var(--tinta-fraca);
+}
+
+.convite-status.vem {
+    background: rgba(138, 154, 123, 0.2);
+    color: var(--salvia-escura);
+}
+
+.convite-status.nao {
+    background: rgba(155, 61, 47, 0.08);
+    color: var(--erro);
+}
+
+.convite-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.convite-pessoa {
+    align-items: center;
+}
+
+.convite-pessoa > .botao-secundario {
+    flex: 0 0 auto;
+}
+
+@media (max-width: 40rem) {
+    .resumo-quatro {
+        grid-template-columns: repeat(2, 1fr);
+    }
 }

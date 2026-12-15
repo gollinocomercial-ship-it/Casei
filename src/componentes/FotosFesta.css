@@ -332,6 +332,21 @@
     padding-top: 2rem;
 }
 
+.pagina-fotos-mesa {
+    max-width: 30rem;
+    margin: 0.5rem auto 0;
+    padding: 1.4rem 1.5rem;
+    border-radius: 1.6rem;
+    background: var(--papel-claro);
+    box-shadow: inset 0 0 0 1px var(--linha), var(--sombra);
+}
+
+@media (max-width: 34rem) {
+    .pagina-fotos-mesa {
+        margin-inline: 1rem;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .festa-ao-vivo::before,
     .festa-foto-chegou,

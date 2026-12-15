@@ -300,7 +300,7 @@ export const Abertura = ({ noivo, noiva }: { noivo: string; noiva: string }) => 
                 </div>
                 <div className="envelope-bolso" />
                 <div className="envelope-aba" />
-                <button className="envelope-selo convite-selo" onClick={abrir} aria-label="Abrir o convite">
+                <button className="envelope-selo convite-selo" onClick={abrir} aria-label={`${inicial(noivo)}&${inicial(noiva)}, abrir o convite`}>
                     <span className="convite-selo-a" aria-hidden>
                         {marca}
                     </span>

@@ -7,3 +7,6 @@ export const dataLonga = (iso: string) =>
 
 export const dataHora = (iso: string) =>
     new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+// Os noivos podem cadastrar "4" ou "Mesa dos padrinhos": número ganha o "Mesa" na frente.
+export const textoMesa = (mesa: string) => (/^\d/.test(mesa.trim()) ? `Mesa ${mesa.trim()}` : mesa.trim());

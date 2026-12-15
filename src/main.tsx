@@ -5,6 +5,7 @@ import './decoracao.css'
 import './ritmo.css'
 import './secoes.css'
 import './cenas.css'
+import './tema.css'
 import './lib/rolagem'
 import App from './App.tsx'
 

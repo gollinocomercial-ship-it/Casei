@@ -6,6 +6,8 @@ import { dataHora, dataLonga, reais } from "../lib/formato";
 import { Cartao, Check, Fechar, Mais, Presente } from "../componentes/Icones";
 import { CartaoTarefa } from "../componentes/CartaoTarefa";
 import "../componentes/FotosFesta.css";
+import { Convidados } from "./PainelConvidados";
+import { montarZip } from "../lib/zip";
 
 type Pedido = {
     id: string;
@@ -26,7 +28,7 @@ type Pedido = {
     pedido_itens: { nome_item: string; quantidade: number; valor_unit_centavos: number }[];
 };
 
-type Aba = "pedidos" | "presentes" | "fotos" | "quiz" | "config";
+type Aba = "pedidos" | "convidados" | "presentes" | "fotos" | "quiz" | "config";
 
 export const Painel = () => {
     const [sessao, setSessao] = useState<Session | null | undefined>(undefined);
@@ -156,6 +158,7 @@ const Area = () => {
                 {(
                     [
                         ["pedidos", "Pedidos"],
+                        ["convidados", "Convidados"],
                         ["presentes", "Presentes"],
                         ["fotos", "Fotos da festa"],
                         ["quiz", "Quiz"],
@@ -170,6 +173,7 @@ const Area = () => {
             </div>
 
             {aba === "pedidos" && <Pedidos aoContar={setPendentes} />}
+            {aba === "convidados" && <Convidados />}
             {aba === "presentes" && <Presentes />}
             {aba === "fotos" && <FotosPainel />}
             {aba === "quiz" && <QuizPainel />}
@@ -180,11 +184,37 @@ const Area = () => {
 
 // ------------------------------------------------------------ pedidos
 
+// "a, b e c"
+const juntar = (lista: string[]) => (lista.length < 2 ? lista.join("") : `${lista.slice(0, -1).join(", ")} e ${lista[lista.length - 1]}`);
+
+// Texto de agradecimento já com o nome e o presente, pronto para o WhatsApp.
+const textoObrigado = (p: Pedido, noivos: string) => {
+    const primeiro = p.nome.trim().split(" ")[0];
+    const itens = juntar(p.pedido_itens.map((i) => i.nome_item.charAt(0).toLowerCase() + i.nome_item.slice(1)));
+    return `Oi, ${primeiro}! Recebemos ${itens ? `o seu presente (${itens})` : "o seu presente"} e ficamos muito felizes. Obrigado pelo carinho, de coração.${p.recado ? " Adoramos o recado também!" : ""}\n\n${noivos}`;
+};
+
 const Pedidos = ({ aoContar }: { aoContar: (n: number) => void }) => {
     const [pedidos, setPedidos] = useState<Pedido[]>([]);
     const [filtro, setFiltro] = useState<Pedido["status"]>("pendente");
     const [aviso, setAviso] = useState("");
     const [ocupado, setOcupado] = useState<string | null>(null);
+    const [noivos, setNoivos] = useState("");
+    const [copiado, setCopiado] = useState<string | null>(null);
+
+    useEffect(() => {
+        supabase!
+            .from("config")
+            .select("noivo, noiva")
+            .single()
+            .then(({ data }) => data && setNoivos(`${data.noivo.split(" ")[0]} e ${data.noiva.split(" ")[0]}`));
+    }, []);
+
+    const copiarObrigado = async (p: Pedido) => {
+        await navigator.clipboard.writeText(textoObrigado(p, noivos));
+        setCopiado(p.id);
+        setTimeout(() => setCopiado(null), 1800);
+    };
 
     const carregar = useCallback(async () => {
         const { data } = await supabase!
@@ -352,6 +382,22 @@ const Pedidos = ({ aoContar }: { aoContar: (n: number) => void }) => {
                                 {p.confirmado_em ? ` · confirmado ${dataHora(p.confirmado_em)}` : ""}
                             </span>
                             <div className="pedido-botoes">
+                                {p.status === "confirmado" && (
+                                    <>
+                                        <button className="link-sutil pequeno" onClick={() => copiarObrigado(p)}>
+                                            {copiado === p.id ? "Copiado!" : "Copiar obrigado"}
+                                        </button>
+                                        <a
+                                            className="link-sutil pequeno"
+                                            href={`https://wa.me/?text=${encodeURIComponent(textoObrigado(p, noivos))}`}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            onClick={() => !p.agradecido && alternarAgradecido(p.id)}
+                                        >
+                                            Agradecer no WhatsApp
+                                        </a>
+                                    </>
+                                )}
                                 {p.recado && p.status === "confirmado" && (
                                     <button className="link-sutil pequeno" onClick={() => alternarRecado(p)}>
                                         {p.recado_visivel ? "Ocultar recado" : "Mostrar recado"}
@@ -837,6 +883,41 @@ const FotosPainel = () => {
         await carregar();
     };
 
+    const [baixando, setBaixando] = useState("");
+
+    // Baixa as fotos em tamanho cheio, 4 de cada vez, e entrega um .zip só. Ordem de chegada no nome.
+    const baixarTodas = async () => {
+        const ordem = [...fotos].reverse();
+        const arquivos: { nome: string; dados: Uint8Array; data: Date }[] = new Array(ordem.length);
+        let feitas = 0;
+        let falhas = 0;
+        setBaixando(`0 de ${ordem.length}`);
+        const fila = ordem.map((f, i) => [f, i] as const);
+        const trabalhar = async () => {
+            for (let item = fila.shift(); item; item = fila.shift()) {
+                const [f, i] = item;
+                try {
+                    const r = await fetch(urlFotoFesta(f.caminho));
+                    if (!r.ok) throw new Error();
+                    const autor = (f.autor ?? "").replace(/[\\/:*?"<>|]/g, "").trim();
+                    arquivos[i] = { nome: `${String(i + 1).padStart(3, "0")}${autor ? ` - ${autor}` : ""}.jpg`, dados: new Uint8Array(await r.arrayBuffer()), data: new Date(f.criado_em) };
+                } catch {
+                    falhas++;
+                }
+                setBaixando(`${++feitas} de ${ordem.length}`);
+            }
+        };
+        await Promise.all([trabalhar(), trabalhar(), trabalhar(), trabalhar()]);
+        const url = URL.createObjectURL(montarZip(arquivos.filter(Boolean)));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "fotos-da-festa.zip";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        setBaixando("");
+        if (falhas) setAviso(`${falhas} foto(s) não baixaram. Tente de novo para pegar todas.`);
+    };
+
     const remover = async (f: FotoFesta) => {
         if (!confirm(`Remover a foto de ${f.autor ?? "convidado"} do mural? Ela é apagada de vez.`)) return;
         setRemovendo(f.id);
@@ -890,7 +971,23 @@ const FotosPainel = () => {
             </fieldset>
 
             <fieldset>
+                <legend>Telão</legend>
+                <p className="painel-dica">
+                    Abra no computador ligado ao projetor ou à TV e aperte "Tela cheia". As fotos passam em rodízio (a mais nova entra na
+                    frente), com os recados do mural e o QR code para mandar foto.
+                </p>
+                <a className="botao-secundario pequeno" style={{ alignSelf: "flex-start" }} href="/telao" target="_blank" rel="noreferrer">
+                    Abrir o telão
+                </a>
+            </fieldset>
+
+            <fieldset>
                 <legend>Fotos no mural ({fotos.length})</legend>
+                {fotos.length > 0 && (
+                    <button className="botao-secundario pequeno" style={{ alignSelf: "flex-start" }} disabled={!!baixando} onClick={baixarTodas}>
+                        {baixando ? `Baixando ${baixando}…` : "Baixar todas (.zip)"}
+                    </button>
+                )}
                 {aviso && (
                     <p className="painel-dica" role="alert">
                         {aviso}

@@ -330,7 +330,7 @@ main > .banda-noite:last-child {
 }
 
 .rodape-painel {
-    color: rgba(244, 237, 225, 0.45);
+    color: rgba(244, 237, 225, 0.62); /* 0,45 dava 4:1; 0,62 passa de 6:1 */
 }
 
 .rodape-painel:hover {

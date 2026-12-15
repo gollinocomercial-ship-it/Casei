@@ -11,13 +11,28 @@ const waze = (endereco: string) => `https://waze.com/ul?q=${encodeURIComponent(e
 const ics = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 const escapar = (t: string) => t.replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\n/g, "\\n");
 
-// Gera o convite de agenda no próprio navegador: funciona no Google Agenda, Apple e Outlook.
-const baixarAgenda = (config: Config) => {
+// Dados do evento, os mesmos para o .ics e para o link do Google Agenda.
+const evento = (config: Config) => {
     const inicio = new Date(config.data_casamento!);
-    const fim = new Date(inicio.getTime() + 6 * 3600 * 1000);
-    const local = config.eventos.find((e) => e.endereco)?.endereco ?? "";
-    const programa = config.eventos.map((e) => `${e.horario} ${e.titulo}${e.local ? ` (${e.local})` : ""}`).join("\n");
-    const titulo = `Casamento ${config.noivo.split(" ")[0]} & ${config.noiva.split(" ")[0]}`;
+    return {
+        inicio,
+        fim: new Date(inicio.getTime() + 6 * 3600 * 1000),
+        local: config.eventos.find((e) => e.endereco)?.endereco ?? "",
+        programa: config.eventos.map((e) => `${e.horario} ${e.titulo}${e.local ? ` (${e.local})` : ""}`).join("\n"),
+        titulo: `Casamento ${config.noivo.split(" ")[0]} & ${config.noiva.split(" ")[0]}`,
+    };
+};
+
+// No Android o .ics nem sempre abre a agenda; o link do Google abre direto no app.
+const linkGoogle = (config: Config) => {
+    const { inicio, fim, local, programa, titulo } = evento(config);
+    const q = new URLSearchParams({ action: "TEMPLATE", text: titulo, dates: `${ics(inicio)}/${ics(fim)}`, details: programa, location: local });
+    return `https://calendar.google.com/calendar/render?${q}`;
+};
+
+// Gera o convite de agenda no próprio navegador: funciona no Apple, Outlook e Google Agenda.
+const baixarAgenda = (config: Config) => {
+    const { inicio, fim, local, programa, titulo } = evento(config);
     const texto = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
@@ -117,6 +132,9 @@ export const GrandeDia = ({ config }: { config: Config }) => {
                             <Calendario tamanho={16} />
                         </span>
                     </button>
+                    <a className="botao-secundario" href={linkGoogle(config)} target="_blank" rel="noreferrer">
+                        Google Agenda
+                    </a>
                 </Revelar>
             )}
         </section>

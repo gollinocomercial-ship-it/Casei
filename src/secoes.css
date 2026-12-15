@@ -132,7 +132,10 @@
 
 .dia-agenda {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: center;
+    gap: 0.75rem;
     margin-top: 3.5rem;
 }
 
@@ -674,4 +677,267 @@
     padding: 0.15rem;
     border-radius: 50%;
     cursor: pointer;
+}
+
+/* ------------------------------------------------------------ confirmação de presença */
+
+.visualmente-oculto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Logo depois do grande dia, na mesma banda: sem somar os dois espaçamentos. */
+.secao-dia + .secao-presenca {
+    padding-top: clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.presenca-palco {
+    display: grid;
+    gap: 2rem;
+    max-width: 38rem;
+    margin: 0 auto;
+}
+
+.presenca-nucleo {
+    padding: clamp(1.5rem, 4vw, 2.4rem);
+}
+
+.presenca-espera {
+    margin: 0;
+    padding: 3rem 0;
+    text-align: center;
+    font-family: var(--serifa);
+    font-style: italic;
+    color: var(--tinta-suave);
+}
+
+.presenca-busca,
+.presenca-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+}
+
+.presenca-dica {
+    margin: 0;
+    color: var(--tinta-suave);
+    font-size: 0.92rem;
+}
+
+.presenca-achados {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    animation: quiz-entra 0.5s var(--suave);
+}
+
+.presenca-achados > p {
+    margin: 0;
+    color: var(--tinta-suave);
+}
+
+.presenca-achado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem 1rem;
+    padding: 0.9rem 1.1rem;
+    border-radius: 1rem;
+    background: var(--papel);
+    box-shadow: inset 0 0 0 1px var(--linha);
+}
+
+.presenca-achado small {
+    flex-basis: 100%;
+    color: var(--tinta-fraca);
+}
+
+.presenca-achado-nomes {
+    font-family: var(--serifa);
+    font-size: 1.1rem;
+}
+
+.presenca-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+}
+
+.presenca-topo h3 {
+    font-size: clamp(1.5rem, 3.4vw, 1.9rem);
+}
+
+.presenca-pessoas {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.presenca-pessoa {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 0;
+    box-shadow: inset 0 -1px 0 var(--linha);
+}
+
+.presenca-pessoa:first-child {
+    box-shadow:
+        inset 0 1px 0 var(--linha),
+        inset 0 -1px 0 var(--linha);
+}
+
+.presenca-linha {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem 1rem;
+}
+
+.presenca-nome {
+    font-size: 1.02rem;
+    font-weight: 500;
+}
+
+.presenca-escolha {
+    display: inline-flex;
+    padding: 0.25rem;
+    border-radius: 999px;
+    background: var(--papel);
+    box-shadow: inset 0 0 0 1px var(--linha);
+}
+
+.presenca-escolha button {
+    min-height: 2.5rem;
+    padding: 0 1.1rem;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    color: var(--tinta-suave);
+    transition:
+        background 0.35s var(--mola),
+        color 0.35s var(--mola);
+}
+
+.presenca-escolha button.sim {
+    background: var(--salvia-escura);
+    color: var(--papel-claro);
+}
+
+.presenca-escolha button.nao {
+    background: var(--tinta);
+    color: var(--papel-claro);
+}
+
+.presenca-restricao {
+    animation: quiz-entra 0.45s var(--suave);
+}
+
+.presenca-pronto {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 1.5rem 0;
+    text-align: center;
+    animation: quiz-entra 0.6s var(--suave);
+}
+
+.presenca-pronto h3 {
+    font-size: clamp(1.8rem, 4vw, 2.4rem);
+}
+
+.presenca-pronto p {
+    margin: 0;
+    max-width: 24rem;
+    color: var(--tinta-suave);
+}
+
+.presenca-selo {
+    display: grid;
+    place-items: center;
+    width: 3.4rem;
+    height: 3.4rem;
+    border-radius: 50%;
+    background: var(--salvia-escura);
+    color: var(--papel-claro);
+}
+
+.presenca-mesa {
+    padding: 0.35rem 1rem;
+    border-radius: 999px;
+    background: rgba(176, 141, 87, 0.12);
+    color: #8a6d3b;
+    font-weight: 600;
+}
+
+@media (max-width: 34rem) {
+    .presenca-linha {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .presenca-escolha {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+/* ------------------------------------------------------------ onde eu sento */
+
+.onde-sento {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.onde-sento h3 {
+    font-size: 1.5rem;
+    text-align: center;
+}
+
+.onde-sento-linha {
+    display: flex;
+    gap: 0.6rem;
+}
+
+.onde-sento-linha .campo {
+    flex: 1;
+}
+
+.onde-sento-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.onde-sento-lista li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.85rem 1.1rem;
+    border-radius: 1rem;
+    background: var(--papel-claro);
+    box-shadow: inset 0 0 0 1px var(--linha);
+    animation: quiz-entra 0.5s var(--suave);
+}
+
+.onde-sento-lista strong {
+    font-family: var(--serifa);
+    font-weight: 400;
+    font-size: 1.3rem;
+    color: var(--salvia-escura);
 }

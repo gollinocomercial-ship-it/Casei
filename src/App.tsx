@@ -7,6 +7,8 @@ import { Inicio } from "./paginas/Inicio";
 const Painel = lazy(() => import("./paginas/Painel").then((m) => ({ default: m.Painel })));
 // Página leve do QR code das mesas: só a câmera e o mural da festa.
 const Fotos = lazy(() => import("./paginas/Fotos").then((m) => ({ default: m.Fotos })));
+// Telão da festa, para o projetor: fotos em rodízio, recados e o QR.
+const Telao = lazy(() => import("./paginas/Telao").then((m) => ({ default: m.Telao })));
 
 export default function App() {
     return (
@@ -27,6 +29,14 @@ export default function App() {
                         element={
                             <Suspense fallback={<div className="carregando" aria-busy="true" />}>
                                 <Fotos />
+                            </Suspense>
+                        }
+                    />
+                    <Route
+                        path="/telao"
+                        element={
+                            <Suspense fallback={<div className="carregando" aria-busy="true" />}>
+                                <Telao />
                             </Suspense>
                         }
                     />

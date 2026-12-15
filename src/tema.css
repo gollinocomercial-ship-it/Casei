@@ -1,0 +1,251 @@
+/* Tema escuro: papel vira um marrom de noite, tinta vira creme. As seções que já são escuras
+   (ensaio, viagem, agradecimento) continuam escuras, um tom abaixo, para seguirem se destacando. */
+
+html[data-tema="escuro"] {
+    --papel: #1c1916;
+    --papel-claro: #26221e;
+    --papel-fundo: #171412;
+    --tinta: #f1e9dc;
+    --tinta-suave: #c3b7aa;
+    --tinta-fraca: #a1958a;
+    --salvia: #9fb08f;
+    --salvia-escura: #a7b996;
+    --ouro: #cfab70;
+    --ouro-claro: #5a4b34;
+    --linha: rgba(241, 233, 220, 0.09);
+    --linha-forte: rgba(241, 233, 220, 0.17);
+    --erro: #e59a8a;
+    --sombra: 0 1px 1px rgba(0, 0, 0, 0.2), 0 12px 32px -12px rgba(0, 0, 0, 0.5), 0 40px 80px -40px rgba(0, 0, 0, 0.6);
+
+    --noite: #110f0d;
+    --noite-texto: #f4ede1;
+    --salvia-banda: #1d211a;
+    --salvia-funda: #29331f;
+    --parede: #23271f;
+    --parede-funda: #1c2019;
+
+    color-scheme: dark;
+}
+
+/* ------------------------------------------------------------ troca de tema (View Transitions) */
+
+html.trocando-tema-vt::view-transition-old(root),
+html.trocando-tema-vt::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+html.trocando-tema-vt::view-transition-new(root) {
+    animation: tema-revela 520ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@keyframes tema-revela {
+    from {
+        clip-path: circle(0 at var(--tema-x) var(--tema-y));
+    }
+    to {
+        clip-path: circle(var(--tema-raio) at var(--tema-x) var(--tema-y));
+    }
+}
+
+html.trocando-tema *,
+html.trocando-tema *::before,
+html.trocando-tema *::after {
+    transition:
+        background-color 320ms ease,
+        border-color 320ms ease,
+        color 320ms ease,
+        fill 320ms ease !important;
+}
+
+/* ------------------------------------------------------------ botão do tema na ilha */
+
+.ilha-tema {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    color: var(--tinta-suave);
+    transition:
+        background 0.4s var(--mola),
+        color 0.4s var(--mola);
+}
+
+.ilha-tema:hover {
+    background: rgba(43, 36, 32, 0.05);
+    color: var(--tinta);
+}
+
+html[data-tema="escuro"] .ilha-tema:hover {
+    background: rgba(241, 233, 220, 0.08);
+}
+
+.ilha-tema .sol {
+    display: none;
+}
+
+html[data-tema="escuro"] .ilha-tema .sol {
+    display: block;
+}
+
+html[data-tema="escuro"] .ilha-tema .lua {
+    display: none;
+}
+
+/* ------------------------------------------------------------ superfícies com cor fixa
+   Objetos de papel (envelope, polaroides, recados, álbum, mapa, cartão de crédito) continuam claros de propósito:
+   papel sobre a mesa à noite. Aqui só os ambientes e as superfícies da interface. */
+
+html[data-tema="escuro"] .abertura,
+html[data-tema="escuro"] .convite-fundo {
+    background:
+        radial-gradient(60rem 40rem at 50% 38%, #2c2620, transparent 70%),
+        linear-gradient(180deg, #141210, var(--papel));
+}
+
+html[data-tema="escuro"] .convite-faixa {
+    background: var(--papel);
+}
+
+html[data-tema="escuro"] .ilha {
+    background: rgba(38, 34, 30, 0.95);
+    box-shadow:
+        inset 0 0 0 1px var(--linha),
+        0 10px 30px -12px rgba(0, 0, 0, 0.6);
+}
+
+html[data-tema="escuro"] .moldura {
+    background: rgba(38, 34, 30, 0.5);
+}
+
+html[data-tema="escuro"] .moldura-nucleo {
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+
+html[data-tema="escuro"] .cartao,
+html[data-tema="escuro"] .banda-salvia .cartao {
+    background: rgba(38, 34, 30, 0.6);
+}
+
+html[data-tema="escuro"] .cartao-nucleo {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+html[data-tema="escuro"] .cartao-foto-vazia,
+html[data-tema="escuro"] .linha-presente-foto,
+html[data-tema="escuro"] .festa-foto img,
+html[data-tema="escuro"] .festa-painel-grade a {
+    background:
+        radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.06), transparent 55%),
+        linear-gradient(160deg, #2b2620, #221e1a);
+}
+
+html[data-tema="escuro"] .selo {
+    background: rgba(28, 25, 22, 0.88);
+}
+
+html[data-tema="escuro"] .campo input:focus,
+html[data-tema="escuro"] .campo textarea:focus,
+html[data-tema="escuro"] .campo select:focus,
+html[data-tema="escuro"] .metodo.ativo {
+    background: var(--papel-claro);
+}
+
+html[data-tema="escuro"] .banda-salvia {
+    background:
+        radial-gradient(46rem 30rem at 0% 20%, rgba(159, 176, 143, 0.07), transparent 70%),
+        radial-gradient(40rem 34rem at 100% 75%, rgba(207, 171, 112, 0.06), transparent 70%),
+        var(--salvia-banda);
+}
+
+/* Parede da galeria: a luz de cima vira uma arandela fraca, sem o branco que estourava no escuro. */
+html[data-tema="escuro"] .galeria-parede {
+    background:
+        radial-gradient(70% 45% at 8% 100%, rgba(255, 186, 110, 0.14), transparent 70%),
+        radial-gradient(70% 45% at 92% 100%, rgba(255, 186, 110, 0.14), transparent 70%),
+        radial-gradient(90% 60% at 50% 0%, rgba(255, 240, 210, 0.07), transparent 70%),
+        linear-gradient(180deg, var(--parede) 0%, var(--parede-funda) 100%);
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+        inset 0 -60px 90px -60px rgba(0, 0, 0, 0.5),
+        0 60px 100px -60px rgba(0, 0, 0, 0.7);
+}
+
+html[data-tema="escuro"] .galeria-parede::before {
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+        0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+html[data-tema="escuro"] .galeria-luz {
+    background: radial-gradient(40% 30% at 50% 18%, rgba(255, 236, 200, 0.12), transparent 70%);
+}
+
+/* Botão principal vira creme sobre o escuro: o hover clareia em vez de escurecer. */
+html[data-tema="escuro"] .botao-principal:hover {
+    background: #fffaf0;
+}
+
+html[data-tema="escuro"] .botao-principal-icone {
+    background: rgba(28, 25, 22, 0.1);
+}
+
+html[data-tema="escuro"] .botao-secundario:hover,
+html[data-tema="escuro"] .ilha-link:hover,
+html[data-tema="escuro"] .duvida summary:hover .duvida-icone {
+    background: rgba(241, 233, 220, 0.07);
+}
+
+/* Ouro escuro do texto some no fundo escuro: usa o ouro claro do tema. */
+html[data-tema="escuro"] .sobrancelha,
+html[data-tema="escuro"] .pedido-codigo,
+html[data-tema="escuro"] .presenca-mesa {
+    color: var(--ouro);
+}
+
+html[data-tema="escuro"] .bolo-capa {
+    --hairline-edge: #7a6d61;
+    --hairline-mid: #4d443c;
+    --hairline-lo: #3a332c;
+}
+
+html[data-tema="escuro"] .vinil {
+    background: rgba(38, 34, 30, 0.85);
+    box-shadow:
+        inset 0 0 0 1px var(--linha),
+        0 10px 24px -12px rgba(0, 0, 0, 0.6);
+}
+
+/* Objetos de papel continuam claros no escuro: dentro deles os tokens voltam aos do tema claro,
+   senão o texto creme do tema escuro some no papel. */
+html[data-tema="escuro"] :is(.album-pagina, .album-folha, .polaroid, .papel:not(.papel-noite), .envelope, .mapa) {
+    --papel: #f8f3ea;
+    --papel-claro: #fffdf8;
+    --papel-fundo: #f1e9dc;
+    --tinta: #2b2420;
+    --tinta-suave: #6e625a;
+    --tinta-fraca: #786c64;
+    --salvia: #8a9a7b;
+    --salvia-escura: #56664c;
+    --ouro: #b08d57;
+    --ouro-claro: #e9dcc3;
+    --linha: rgba(43, 36, 32, 0.08);
+    --linha-forte: rgba(43, 36, 32, 0.14);
+    color: var(--tinta);
+    color-scheme: light;
+}
+
+html[data-tema="escuro"] .dia-evento.aceso .moldura {
+    box-shadow:
+        inset 0 0 0 1px rgba(207, 171, 112, 0.5),
+        0 0 0 4px rgba(207, 171, 112, 0.12),
+        0 30px 60px -30px rgba(207, 171, 112, 0.35);
+}
+
+/* --ouro-claro escurece no tema (é fundo de selos com texto creme); onde ele é texto sobre faixa escura, volta ao claro. */
+html[data-tema="escuro"] :is(.papel-noite .papel-autor, .letreiro-item i, .aviso-mural a::before) {
+    color: #e9dcc3;
+}

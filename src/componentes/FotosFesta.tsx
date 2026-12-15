@@ -138,10 +138,14 @@ export const FotosFesta = ({ mural, novas, acrescentar, pagina = false }: Props)
                                 className={`festa-foto ${novas.has(f.id) ? "festa-foto-chegou" : ""}`}
                                 style={{ "--rot": `${((h - 0.5) * 5).toFixed(2)}deg` } as CSSProperties}
                             >
-                                <button type="button" onClick={() => setAberta(f.id)} aria-label={`Ver a foto de ${f.autor ?? "um convidado"}`}>
+                                {/* O nome acessível começa pelo texto visível (WCAG 2.5.3): quem usa voz diz o nome e abre. */}
+                                <button type="button" onClick={() => setAberta(f.id)}>
                                     <img src={urlFotoFesta(f.caminho, true)} alt="" loading="lazy" decoding="async" />
                                     <span className="festa-legenda">
-                                        <span>{f.autor ?? "Convidado"}</span>
+                                        <span>
+                                            {f.autor ?? "Convidado"}
+                                            <span className="visualmente-oculto">, ver a foto</span>
+                                        </span>
                                         <time dateTime={f.criado_em}>{hora(f.criado_em)}</time>
                                     </span>
                                 </button>

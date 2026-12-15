@@ -48,6 +48,10 @@ export type Config = {
     faq: Pergunta[];
     // Abre a câmera do mural da festa fora do dia, para testar.
     fotos_festa_liberada: boolean;
+    // Último dia para confirmar presença (AAAA-MM-DD). Vazio: até a festa.
+    presenca_ate: string | null;
+    // Mostra a mesa antes do dia da festa.
+    mesas_visiveis: boolean;
 };
 
 export type FotoEnsaio = { imagem_url: string; titulo: string };
@@ -116,6 +120,8 @@ const demoConfig: Config = {
         { pergunta: "Até quando dá para escolher um presente?", resposta: "A lista fica aberta até o dia do casamento." },
     ],
     fotos_festa_liberada: true,
+    presenca_ate: "2027-04-30",
+    mesas_visiveis: true,
 };
 
 const demoItens: Item[] = [
@@ -403,4 +409,138 @@ export const removerFotoFesta = async (foto: FotoFesta) => {
     const { error } = await supabase!.from("fotos_festa").delete().eq("id", foto.id);
     falha(error);
     await supabase!.storage.from(BUCKET_FESTA).remove([foto.caminho, miniaturaDe(foto.caminho)]);
+};
+
+// ------------------------------------------------------------ presença e mesas
+
+export type PessoaConvite = { id: string | null; nome: string; presenca?: boolean | null; restricao?: string | null };
+export type Convite = {
+    codigo: string;
+    rotulo: string;
+    mensagem: string | null;
+    respondido: boolean;
+    mesa: string | null;
+    aberta: boolean;
+    pessoas: PessoaConvite[];
+};
+// Resultado da busca por nome: convite já respondido volta sem código (mudar exige o link).
+export type ConviteAchado = { codigo: string | null; respondido: boolean; pessoas: PessoaConvite[] };
+export type Busca = { convites: ConviteAchado[]; muitos: boolean; aberta: boolean };
+export type RespostaPessoa = { id: string; presenca: boolean; restricao: string };
+export type Lugar = { nome: string; mesa: string | null };
+
+// Demonstração: dois convites, um com link (?convite=DEMO01) e um para achar pelo nome "Carla Mendes".
+const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+const demoConvites: (Convite & { ids: string[] })[] = [
+    {
+        codigo: "DEMO01",
+        rotulo: "Família Andrade",
+        mensagem: null,
+        respondido: false,
+        mesa: "Mesa 3",
+        aberta: true,
+        ids: ["d1", "d2", "d3"],
+        pessoas: [
+            { id: "d1", nome: "Lúcia Andrade", presenca: null, restricao: null },
+            { id: "d2", nome: "Roberto Andrade", presenca: null, restricao: null },
+            { id: "d3", nome: "Clara Andrade", presenca: null, restricao: null },
+        ],
+    },
+    {
+        codigo: "DEMO02",
+        rotulo: "",
+        mensagem: null,
+        respondido: false,
+        mesa: "Mesa 7",
+        aberta: true,
+        ids: ["d4", "d5"],
+        pessoas: [
+            { id: "d4", nome: "Carla Mendes", presenca: null, restricao: null },
+            { id: "d5", nome: "Diego Prado", presenca: null, restricao: null },
+        ],
+    },
+];
+const casa = (nome: string, busca: string) => {
+    const partes = semAcento(busca).split(" ");
+    const palavras = semAcento(nome).split(" ");
+    return palavras[0] === partes[0] && partes.every((p) => palavras.includes(p));
+};
+const curto = (nome: string) => {
+    const p = nome.split(" ");
+    return p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : nome;
+};
+const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// null: código não existe.
+export const lerConvite = async (codigo: string): Promise<Convite | null> => {
+    if (!supabase) {
+        await espera(400);
+        const c = demoConvites.find((x) => x.codigo === codigo.trim().toUpperCase());
+        return c ? structuredClone({ ...c, ids: undefined }) : null;
+    }
+    const { data, error } = await supabase.rpc("ler_convite", { p_codigo: codigo });
+    falha(error);
+    return data as Convite | null;
+};
+
+export const buscarConvite = async (nome: string): Promise<Busca> => {
+    if (!supabase) {
+        await espera(500);
+        const partes = semAcento(nome).split(" ");
+        if (partes.length < 2 || partes.join("").length < 5) throw new Error("Escreva seu nome e sobrenome, como no convite.");
+        const achados = demoConvites.filter((c) => c.pessoas.some((p) => casa(p.nome, nome)));
+        return {
+            aberta: true,
+            muitos: false,
+            convites: achados.map((c) => ({
+                codigo: c.respondido ? null : c.codigo,
+                respondido: c.respondido,
+                pessoas: c.pessoas.map((p) => ({ id: c.respondido ? null : p.id, nome: casa(p.nome, nome) ? p.nome : curto(p.nome) })),
+            })),
+        };
+    }
+    const { data, error } = await supabase.rpc("buscar_convite", { p_nome: nome });
+    falha(error);
+    return data as Busca;
+};
+
+export const responderConvite = async (codigo: string, pessoas: RespostaPessoa[], mensagem: string, via: "link" | "busca"): Promise<{ vem: number }> => {
+    if (!supabase) {
+        await espera(700);
+        const c = demoConvites.find((x) => x.codigo === codigo)!;
+        if (via === "busca" && c.respondido) throw new Error("Esse convite já foi respondido. Para mudar, use o link do convite ou fale com os noivos.");
+        pessoas.forEach((r) => {
+            const p = c.pessoas.find((x) => x.id === r.id)!;
+            p.presenca = r.presenca;
+            p.restricao = r.presenca ? r.restricao.trim() || null : null;
+        });
+        c.mensagem = mensagem.trim() || null;
+        c.respondido = true;
+        return { vem: pessoas.filter((p) => p.presenca).length };
+    }
+    const { data, error } = await supabase.rpc("responder_convite", { p_codigo: codigo, p_pessoas: pessoas, p_mensagem: mensagem, p_via: via });
+    falha(error);
+    const r = data as { vem?: number; erro?: string };
+    if (r.erro) throw new Error(r.erro);
+    return { vem: r.vem ?? 0 };
+};
+
+export const ondeSento = async (nome: string): Promise<Lugar[]> => {
+    if (!supabase) {
+        await espera(400);
+        if (semAcento(nome).split(" ").length < 2) throw new Error("Escreva seu nome e sobrenome.");
+        return demoConvites.flatMap((c) => c.pessoas.filter((p) => casa(p.nome, nome)).map((p) => ({ nome: p.nome, mesa: c.mesa })));
+    }
+    const { data, error } = await supabase.rpc("onde_sento", { p_nome: nome });
+    falha(error);
+    return data as Lugar[];
+};
+
+export type EstadoPresenca = { ativa: boolean; aberta: boolean; mesas: boolean };
+
+export const buscarEstadoPresenca = async (): Promise<EstadoPresenca> => {
+    if (!supabase) return { ativa: true, aberta: true, mesas: true };
+    const { data, error } = await supabase.rpc("presenca_ativa");
+    falha(error);
+    return data as EstadoPresenca;
 };

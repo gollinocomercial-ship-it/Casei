@@ -5,15 +5,22 @@
 .convite {
     position: relative;
     z-index: 15; /* acima da capa (sem z-index) e abaixo da ilha de navegação (20) */
-    height: 100svh;
+    /* Cobre a tela GRANDE (lvh): no iPhone a barra do Safari encolhe durante a rolagem e a tela cresce. Com 100svh
+       sobrava uma faixa embaixo sem convite, e as faixas da janela não alcançavam a borda do cartão (a capa vazava
+       por cima dele e parecia um segundo cartão). O conteúdo continua centrado na parte sempre visível (svh). */
+    height: 100lvh;
     /* A capa começa embaixo do convite. O ScrollTrigger leva esta margem para o pin-spacer. */
-    margin-bottom: -100svh;
+    margin-bottom: -100lvh;
     display: grid;
     place-items: center;
     align-content: center;
     gap: 2.25rem;
-    padding: 1.5rem;
+    padding: 1.5rem 1.5rem calc(1.5rem + 100lvh - 100svh);
     overflow: hidden;
+}
+
+.convite .abertura-pular {
+    bottom: calc(1.5rem + 100lvh - 100svh);
 }
 
 .convite-fundo {

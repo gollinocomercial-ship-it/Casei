@@ -93,11 +93,15 @@ export const Abertura = ({ noivo, noiva }: { noivo: string; noiva: string }) => 
             // Tudo que depende do layout é lido UMA vez (e de novo quando o ScrollTrigger recalcula).
             // Antes, cada quadro lia offsets e getComputedStyle logo depois de escrever transforms: o navegador
             // refazia estilo e layout da página inteira 60 vezes por segundo.
-            type Medidas = { vw: number; vh: number; w: number; h: number; cx0: number; cy0: number; moldura: number; escalaFim: number; docX: number; docY: number };
+            type Medidas = { vw: number; vh: number; fw: number; fh: number; w: number; h: number; cx0: number; cy0: number; moldura: number; escalaFim: number; docX: number; docY: number };
             let medidas: Medidas | null = null;
             const medir = (): Medidas => {
                 const vw = document.documentElement.clientWidth;
                 const vh = window.innerHeight;
+                // Tamanho real das faixas (o convite inteiro, 100lvh). Não é a tela: no iPhone a barra do Safari muda
+                // o innerHeight, e deslocar a faixa de cima pela tela deixava um vão acima da janela.
+                const fw = faixaCima.offsetWidth;
+                const fh = faixaCima.offsetHeight;
                 // O convite está preso no topo da tela: offsets dentro dele já são coordenadas da tela.
                 const w = cartao.offsetWidth;
                 const h = cartao.offsetHeight;
@@ -106,6 +110,8 @@ export const Abertura = ({ noivo, noiva }: { noivo: string; noiva: string }) => 
                 return {
                     vw,
                     vh,
+                    fw,
+                    fh,
                     w,
                     h,
                     cx0: envelope.offsetLeft + cartao.offsetLeft + w / 2,
@@ -143,7 +149,7 @@ export const Abertura = ({ noivo, noiva }: { noivo: string; noiva: string }) => 
                     return;
                 }
                 const md = (medidas ??= medir());
-                const { vw, vh, w, h, cx0, cy0, moldura } = md;
+                const { vw, vh, fw, fh, w, h, cx0, cy0, moldura } = md;
                 // Zoom exponencial: a sensação de velocidade fica constante, sem arrancada no fim.
                 const s = Math.exp(Math.log(md.escalaFim) * zoom(t));
                 const m = suave(t);
@@ -157,9 +163,9 @@ export const Abertura = ({ noivo, noiva }: { noivo: string; noiva: string }) => 
                 const jh = (h - 2 * moldura) * s;
                 const jx = cx - jw / 2;
                 const jy = cy - jh / 2;
-                pos.cima(jy - vh);
+                pos.cima(jy - fh);
                 pos.baixo(jy + jh);
-                pos.esq(jx - vw);
+                pos.esq(jx - fw);
                 pos.dir(jx + jw);
 
                 // A capa, reduzida para preencher a janela, como se a tela inteira coubesse no cartão.

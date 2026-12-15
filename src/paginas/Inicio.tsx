@@ -54,6 +54,9 @@ const brilhos = [
     { x: "78%", y: "88%", t: 6, d: 1.1 },
 ];
 
+// Faces que aparecem no convite e na capa logo de cara.
+const FACES_CONVITE = ["400 1em Fraunces", "italic 400 1em Fraunces", "500 1em Manrope"];
+
 const faixas = [
     { rotulo: "Todos", min: 0, max: Infinity },
     { rotulo: "Até R$ 200", min: 0, max: 20000 },
@@ -74,9 +77,25 @@ export const Inicio = () => {
     const [erro, setErro] = useState("");
     const [faixa, setFaixa] = useState(0);
     const [checkout, setCheckout] = useState(false);
+    // O convite só aparece com as fontes prontas: antes, o cartão nascia na fonte reserva e trocava para a Fraunces
+    // logo depois (mais um "pisca"). Rede lenta não segura a página: no máximo 1,5 s de espera.
+    const [fontes, setFontes] = useState(() => !document.fonts || FACES_CONVITE.every((f) => document.fonts.check(f)));
     const carrinho = useCarrinho();
     const { sincronizar } = carrinho;
-    useProfundidade(config);
+    useProfundidade(fontes ? config : null);
+
+    useEffect(() => {
+        if (fontes || !document.fonts) return;
+        let vivo = true;
+        const pronto = () => vivo && setFontes(true);
+        const limite = window.setTimeout(pronto, 1500);
+        // fonts.ready não basta: as faces do Google só são pedidas quando algo as usa, e ele resolvia antes disso.
+        Promise.all(FACES_CONVITE.map((f) => document.fonts.load(f))).then(pronto, pronto);
+        return () => {
+            vivo = false;
+            clearTimeout(limite);
+        };
+    }, [fontes]);
 
     useEffect(() => {
         Promise.all([buscarConfig(), buscarItens(), buscarMural()])
@@ -118,7 +137,7 @@ export const Inicio = () => {
 
     // As seções só existem depois que os dados chegam.
     const temMural = mural.length > 0;
-    useEffect(() => (config ? pausarForaDaTela() : undefined), [config, temMural]);
+    useEffect(() => (config && fontes ? pausarForaDaTela() : undefined), [config, fontes, temMural]);
 
     const visiveis = useMemo(() => {
         const { min, max } = faixas[faixa];
@@ -133,7 +152,7 @@ export const Inicio = () => {
 
     if (erro) return <p className="carregando">{erro}</p>;
     // O mesmo selo do index.html: a troca do HTML para o React não pisca.
-    if (!config)
+    if (!config || !fontes)
         return (
             <div className="carregando" aria-busy="true">
                 <span className="carregando-selo" />

@@ -120,7 +120,7 @@ export const Historia = ({ momentos, ano }: { momentos: Momento[]; ano?: string 
                 p: n,
                 ease: "none",
                 onUpdate: aplicar,
-                scrollTrigger: { trigger: secao.current, start: "top top", end: `+=${n * 85}%`, pin: true, scrub: 0.7 },
+                scrollTrigger: { trigger: secao.current, start: "top top", end: `+=${n * 85}%`, pin: true, anticipatePin: 1, scrub: 0.7 },
             });
         },
         { scope: secao },

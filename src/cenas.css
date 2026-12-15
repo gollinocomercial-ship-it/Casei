@@ -52,6 +52,12 @@
     will-change: transform, opacity;
 }
 
+/* A chegada do envelope é do GSAP (ver Abertura.tsx): a animação CSS reiniciava a cada recálculo do pin. */
+.convite .envelope {
+    animation: none;
+    transition: none;
+}
+
 /* A rolagem comanda tudo: sem transições do CSS brigando com o GSAP. */
 .convite .envelope-cartao,
 .convite .envelope-aba,
@@ -322,6 +328,7 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
+    -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
     background:
         radial-gradient(circle at 20% 10%, #fffefb, transparent 60%),

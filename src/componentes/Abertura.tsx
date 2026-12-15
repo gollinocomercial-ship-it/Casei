@@ -36,6 +36,9 @@ export const Abertura = ({ noivo, noiva }: { noivo: string; noiva: string }) => 
                     // parada enquanto a página seguia, e saltava para o lugar real ao soltar (descia, piscava, voltava).
                     // A suavidade vem do Lenis.
                     scrub: true,
+                    // Prende um instante antes: no celular a rolagem nativa corre fora do JavaScript e o pin chegava
+                    // um quadro atrasado (o convite subia e voltava, piscando).
+                    anticipatePin: 1,
                     // Recarregou a página já abaixo do convite: ele já foi aberto, some de vez.
                     onRefresh: (self) => self.progress >= 1 && agendarFim(),
                 },
@@ -47,6 +50,15 @@ export const Abertura = ({ noivo, noiva }: { noivo: string; noiva: string }) => 
             const cartao = q(".envelope-cartao")[0] as HTMLElement;
             const envelope = q(".convite-envelope")[0] as HTMLElement;
             const fundo = q(".convite-fundo")[0] as HTMLElement;
+
+            // Chegada do envelope pelo GSAP, não por animação CSS: todo recálculo do ScrollTrigger (fotos e fontes
+            // chegando, altura da página mudando) tira o convite do DOM e põe de volta para refazer o pin, e isso
+            // reiniciava a animação CSS: o envelope aparecia, sumia e aparecia de novo. Estilo em linha sobrevive à troca.
+            gsap.fromTo(
+                envelope,
+                { autoAlpha: 0, y: 40, rotate: -3, scale: 0.96 },
+                { autoAlpha: 1, y: 0, rotate: 0, scale: 1, duration: 1.1, ease: "expo.out", clearProps: "transform,opacity,visibility" },
+            );
             const capa = document.getElementById("topo");
             // Ilha, faixa de demonstração e vinil ficam escondidos até o convite abrir.
             // Fora do escopo da cena: o seletor em texto do useGSAP só procuraria dentro do convite.

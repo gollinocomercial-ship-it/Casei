@@ -97,6 +97,7 @@ export const Aliancas = () => {
                     start: "top top",
                     end: "+=220%",
                     pin: true,
+                    anticipatePin: 1,
                     scrub: 0.8,
                     // Recarregou a página já abaixo das alianças: começa com elas juntas.
                     onRefresh: (self) => self.progress >= 1 && agendarFim(),

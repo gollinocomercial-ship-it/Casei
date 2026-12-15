@@ -155,6 +155,8 @@ function pose(L, S, ergue) {
 const RUIDO =
     "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>\")";
 
+// No toque, a capa perde o backdrop-filter e a mistura do ruído: desfoque do fundo numa peça que gira em 3D
+// pisca no Chrome do Android e no Safari do iPhone. O miolo da capa já é quase opaco, a diferença quase não aparece.
 // Os escuros do plástico saem do --ffl-fundo (tint misturado com quase-preto), então qualquer cor de marca funciona.
 const CSS = `
 .ffl-root{--ffl-fundo:color-mix(in srgb,var(--ffl-tint) 16%,#02040a);--ffl-txt:color-mix(in srgb,var(--ffl-tint) 10%,#eef2f8);position:relative;overflow:hidden;width:100%;background:var(--ffl-bg);color:var(--ffl-txt);font-family:inherit;-webkit-font-smoothing:antialiased;isolation:isolate}
@@ -195,6 +197,7 @@ const CSS = `
 .ffl-hint:hover{color:#f6f8fc}
 .ffl-hint:focus-visible{outline:1px solid color-mix(in srgb,var(--ffl-tint) 80%,#fff);outline-offset:2px}
 .ffl-hint i{display:block;width:5px;height:5px;border-radius:50%;background:var(--ffl-tint);box-shadow:0 0 10px var(--ffl-tint)}
+@media (pointer:coarse){.ffl-cover{-webkit-backdrop-filter:none;backdrop-filter:none}.ffl-cover:before{mix-blend-mode:normal;opacity:.05}}
 @media (prefers-reduced-motion:reduce){.ffl-in,.ffl-hint{transition:none}.ffl-open .ffl-sheet:hover .ffl-in{transform:none}}
 `;
 
@@ -225,7 +228,7 @@ export default function PastaFosca({
     const reflexoRef = useRef(null);
     const m = useRef({
         L: null, S: repousoDe(n, abertaInicial), aberta: abertaInicial, raf: 0, ultimo: 0, reduzido: false,
-        mx: 0, my: 0, tx: 0, ty: 0, vx: 0, vy: 0, hover: 0, ergue: 0, ve: 0,
+        mx: 0, my: 0, tx: 0, ty: 0, vx: 0, vy: 0, hover: 0, ergue: 0, ve: 0, feito: {},
     });
 
     const pintar = useCallback(() => {
@@ -242,7 +245,11 @@ export default function PastaFosca({
         casco.style.setProperty("--ffl-ly", `${(38 + s.ty * 34).toFixed(1)}%`);
         casco.style.setProperty("--ffl-fl", P.brilho.toFixed(3));
         capa.style.transform = `rotateY(${(-P.angulo).toFixed(2)}deg)`;
-        if (faceRef.current) faceRef.current.style.opacity = P.frente ? "1" : "0";
+        // Só escreve o que mudou. Reescrever o mesmo valor ainda invalida: nos atributos do SVG isso refazia o filtro
+        // pesado da marca (turbulência + luz especular) a cada quadro da capa girando, e no celular a pasta piscava.
+        const feito = s.feito;
+        const escreve = (chave, valor, aplicar) => { if (feito[chave] !== valor) { feito[chave] = valor; aplicar(valor); } };
+        if (faceRef.current) escreve("face", P.frente ? "1" : "0", (v) => { faceRef.current.style.opacity = v; });
         for (let i = 0; i < P.folhas.length; i++) {
             const el = folhaRefs.current[i];
             if (!el) continue;
@@ -250,15 +257,15 @@ export default function PastaFosca({
             // dentro da pasta as folhas estão mais fundas que a capa, então escorregam um pouco contra ela ao inclinar
             const fundoP = (1 - limita01(q.p)) * lay.fw * 0.007 * (1 + i * 0.2);
             el.style.transform = `translate3d(${(q.x - lay.pw / 2 - P.bx - s.tx * fundoP).toFixed(2)}px,${(q.y - lay.ph / 2 - P.by - s.ty * fundoP).toFixed(2)}px,0) rotate(${q.r.toFixed(3)}deg)`;
-            el.style.zIndex = P.frente ? "2" : "6";
+            escreve(`z${i}`, P.frente ? "2" : "6", (v) => { el.style.zIndex = v; });
         }
         // o prendedor fica na mesa, não na pasta: desconta o deslocamento da própria pasta
         const bc = prendedorRef.current;
         if (bc) bc.style.transform = `translate3d(${(P.clipe.x - lay.garra.x - (P.bx - lay.fechada.x)).toFixed(2)}px,${(P.clipe.y - lay.garra.y).toFixed(2)}px,0) rotate(${P.clipe.r.toFixed(2)}deg)`;
         // o metal acompanha a luz
-        if (gradRef.current) gradRef.current.setAttribute("gradientTransform", `rotate(${(18 + s.tx * 50 + s.ty * 24).toFixed(1)} .5 .5)`);
-        if (luzRef.current) luzRef.current.setAttribute("azimuth", (235 + s.tx * 70).toFixed(1));
-        if (reflexoRef.current) reflexoRef.current.setAttribute("x", (86 + s.tx * 9).toFixed(1));
+        if (gradRef.current) escreve("grad", `rotate(${(18 + s.tx * 50 + s.ty * 24).toFixed(1)} .5 .5)`, (v) => gradRef.current.setAttribute("gradientTransform", v));
+        if (luzRef.current) escreve("luz", (235 + s.tx * 70).toFixed(1), (v) => luzRef.current.setAttribute("azimuth", v));
+        if (reflexoRef.current) escreve("reflexo", (86 + s.tx * 9).toFixed(1), (v) => reflexoRef.current.setAttribute("x", v));
     }, []);
 
     const chutar = useCallback(() => {
@@ -296,6 +303,8 @@ export default function PastaFosca({
     useEffect(() => {
         const el = raizRef.current;
         if (!el) return;
+        // Folhas novas (outra quantidade) nascem sem os estilos já escritos.
+        m.current.feito = {};
         const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
         m.current.reduzido = mq.matches;
         const aoMq = () => { m.current.reduzido = mq.matches; chutar(); };
